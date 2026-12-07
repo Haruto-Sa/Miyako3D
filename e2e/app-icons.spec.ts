@@ -1,13 +1,19 @@
 import { test, expect } from '@playwright/test';
+import { deployPrefix } from '../scripts/deploy-base.mjs';
 
 test('公開画面からタブとホーム画面の水門アイコンを同じベースパスで取得できる', async ({ request, baseURL }) => {
-  const root = new URL(process.env.DEPLOY_TARGET === 'gh-pages' ? '/ARv2/' : '/', baseURL);
+  const root = new URL(deployPrefix + '/', baseURL);
   const manifestURL = new URL('site.webmanifest', root);
   for (const path of ['', 'content/', 'ar/onsite/', 'ar/place/', 'heigawa/', 'unity/']) {
     const url = new URL(path, root);
     const response = await request.get(url.href);
     expect(response.ok()).toBe(true);
     const html = await response.text();
+    expect(html).toContain('name="apple-mobile-web-app-title" content="Miyako3D"');
+    if (path === '') {
+      expect(html).toContain('<title>Miyako3D</title>');
+      expect(html).toContain(`href="${new URL('ar/onsite/', root).pathname}"`);
+    }
     for (const [rel, file] of [['icon', 'icons/heigawa-32.png'], ['apple-touch-icon', 'icons/heigawa-180.png'], ['manifest', 'site.webmanifest']]) {
       const href = html.match(new RegExp('<link[^>]*rel="' + rel + '"[^>]*href="([^"]+)"'))?.[1];
       expect(href, path + ' ' + rel).toBeTruthy();
@@ -17,6 +23,7 @@ test('公開画面からタブとホーム画面の水門アイコンを同じ�
   const response = await request.get(manifestURL.href);
   expect(response.ok()).toBe(true);
   const manifest = await response.json();
+  expect(manifest).toMatchObject({ name: 'Miyako3D', short_name: 'Miyako3D' });
   for (const key of ['id', 'scope', 'start_url']) expect(new URL(manifest[key], manifestURL).href).toBe(root.href);
   expect(manifest.icons).toContainEqual(expect.objectContaining({ sizes: '512x512', purpose: 'maskable' }));
   for (const icon of [...manifest.icons, {src:'icons/heigawa-32.png', sizes:'32x32'}, {src:'icons/heigawa-180.png', sizes:'180x180'}]) {

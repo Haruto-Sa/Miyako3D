@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { deployPrefix as base } from '../scripts/deploy-base.mjs';
 import type { Mesh, Scene, Camera, WebGLRenderer } from 'three';
 
 type Observation = { x: number; z: number; cameraX: number; cameraZ: number; screenX: number; screenY: number; depth: number; draws: number };
@@ -64,7 +65,6 @@ for (const method of ['locar', 'arjs', 'deviceorientation']) {
         });
       }, { initialHeading: miyako ? 25 : 0, meshName: campusBuilding ? 'geometry_0' : 'mon3' });
       await page.route('https://tile.openstreetmap.org/**', route => route.abort());
-      const base = process.env.DEPLOY_TARGET === 'gh-pages' ? '/ARv2' : '';
       if (miyako) {
         await page.goto(base + '/ar/onsite/?loc=lab-chiiki2&lat=35&lon=139&placement=indoor&debug=1');
         await expect(page.getByRole('heading', { name: '宮古市・閉伊川水門の現地AR' })).toBeVisible();

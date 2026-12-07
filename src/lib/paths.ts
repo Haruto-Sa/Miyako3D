@@ -1,5 +1,5 @@
 /**
- * GitHub Pages(サブパス配信 /ARv2/)と Cloudflare Pages(ルート配信)の両方で
+ * GitHub Pages(サブパス配信 /Miyako3D/)と Cloudflare Pages(ルート配信)の両方で
  * public/ 配下のアセット・config パスが崩れないようにする base URL ヘルパー。
  * fetch/モデルロード等、public/ 配下を参照する箇所は必ずこれを経由する。
  */

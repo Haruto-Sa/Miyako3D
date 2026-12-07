@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { deployPrefix as base } from '../scripts/deploy-base.mjs';
 
 /**
  * 各ARページは getUserMedia/位置情報の実機許可が要るため、ここでは「導入画面が
  * エラーなくマウントされるか」だけを軽く検証する。開始ボタンの文言はエンジンごとに
  * 異なる(「ARを開始」「開始する」等、多段階フローもある)ため、文言には依存しない。
  */
-const base = process.env.DEPLOY_TARGET === 'gh-pages' ? '/ARv2' : '';
 const arPages = ['/lab/ar/locar', '/lab/ar/arjs', '/lab/ar/deviceorientation', '/lab/ar/marker'];
 
 for (const path of arPages) {

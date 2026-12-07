@@ -1,14 +1,14 @@
-# 水門AR・閉伊川3D体験
+# Miyako3D
 
 机に小さな水門を置いたり、扉の動きを見たり、川のシミュレーションを試したりできるアプリです。
 
-[体験ページを開く](https://haruto-sa.github.io/ARv2/) → 使いたい体験のボタンを押してください。
+[体験ページを開く](https://haruto-sa.github.io/Miyako3D/) → 使いたい体験のボタンを押してください。
 
 ## 体験を選ぶ
 
 ![トップページ：体験カードと使い方、地図](public/docs/screenshots/landing-desktop.png)
 
-- [**現地AR**](https://haruto-sa.github.io/ARv2/ar/onsite/)：岩手県宮古市の閉伊川水門から300 m以内で起動し、モデルの輪郭を実物に合わせてタップします。
+- [**現地AR**](https://haruto-sa.github.io/Miyako3D/ar/onsite/)：岩手県宮古市の閉伊川水門から300 m以内で起動し、モデルの輪郭を実物に合わせてタップします。
 - **平面AR**：対応スマホで、机や床に水門を置きます。
 - **3Dビューア**：カメラなしで、水門の形や扉の動きを見ます。PCでも使えます。
 - **閉伊川3D世界**：捕捉工を置いて、流木や水位の変化を観察します。
@@ -61,6 +61,6 @@ iPhoneでは静止した水門を表示します。扉の動きは3Dビューア
 
 ## しくみも知りたい方へ
 
-[画面ごとのやさしい技術解説](https://haruto-sa.github.io/ARv2/docs/ar-engineering-guide.html)では、各ページの操作と裏側のしくみを説明しています。リポジトリ内の[HTML版](public/docs/ar-engineering-guide.html)も利用できます。
+[画面ごとのやさしい技術解説](https://haruto-sa.github.io/Miyako3D/docs/ar-engineering-guide.html)では、各ページの操作と裏側のしくみを説明しています。リポジトリ内の[HTML版](public/docs/ar-engineering-guide.html)も利用できます。
 
 開発環境や設定については[開発者向けドキュメント](docs/development.md)をご覧ください。

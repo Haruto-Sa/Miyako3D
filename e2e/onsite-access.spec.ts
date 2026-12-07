@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { deployPrefix as base } from '../scripts/deploy-base.mjs';
 
-const base = process.env.DEPLOY_TARGET === 'gh-pages' ? '/ARv2' : '';
 test('宮古から離れているときはモデル・カメラの起動前に案内し、3D表示を選べる', async ({ page, context }) => {
   await context.grantPermissions(['geolocation', 'accelerometer', 'gyroscope', 'magnetometer']);
   await context.setGeolocation({ latitude: 39.80248, longitude: 141.13551, accuracy: 5 });

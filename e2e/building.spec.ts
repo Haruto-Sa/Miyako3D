@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
+import { deployPrefix } from '../scripts/deploy-base.mjs';
 import { guideVertices } from '../src/lib/building/camera-registration';
-const base = (process.env.DEPLOY_TARGET === 'gh-pages' ? '/ARv2' : '') + '/lab/building/';
+const base = deployPrefix + '/lab/building/';
 const fixture = `
 const get=()=>window.THREE;
 let modules=[],timer,scene,camera,cnv;

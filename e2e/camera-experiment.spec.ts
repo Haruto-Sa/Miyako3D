@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { deployPrefix as base } from '../scripts/deploy-base.mjs';
 import { readFile } from 'node:fs/promises';
 
 test.use({
@@ -9,7 +10,6 @@ test.use({
 
 test('@webgl 方式Cで実写の既知幅を較正・別距離で検算し、同じ姿勢の扉のずれを記録する', async ({page,context}, testInfo) => {
   test.setTimeout(120000);
-  const base = process.env.DEPLOY_TARGET === 'gh-pages' ? '/ARv2' : '';
   await page.addInitScript(() => {
     Object.defineProperty(Object.getPrototypeOf(navigator.mediaDevices), 'getUserMedia', {value: async () => {
       const source = document.createElement('canvas');
@@ -100,7 +100,6 @@ test.describe('室内の光学測定', () => {
   test.use({permissions:[]});
   for (const browserTag of ['', ' @touch']) {
     test('屋内でカメラだけを起動して測定でき、閉じると撮影が終了する' + browserTag, async ({page}) => {
-      const base = process.env.DEPLOY_TARGET === 'gh-pages' ? '/ARv2' : '';
       const resources: string[] = [];
       page.on('request', request => resources.push(request.url()));
       await page.goto(base + '/lab/camera/');
