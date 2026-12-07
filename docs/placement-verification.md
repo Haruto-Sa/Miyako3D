@@ -13,11 +13,7 @@
 
 ## 現在の公開状況
 
-2026-10-13に確認したGitHub Pages本番の `/ARv2/ar/place/` と `/ARv2/viewer/` は **404** でした。平面ARと新UIは `feat/lab-restructure` にマージ済みですが、公開元の `main` には未反映です。本番検証を始めるには、今回の修正を含むリリースを `main` に取り込み、デプロイが完了している必要があります。Cloudflareの本番URL・公開対象ブランチはダッシュボードで確認してください。過去の一時トンネルURLを本番URLとして使わないでください。
-
-公開URLに対する自動チェックでも、ビルド情報・AR・ビューア・平面サイズ設定の404と、地点設定の `debug:true` を検出しました。これらは今回の修正とリリースの反映後に再確認します。
-
-本番が404のままなら、「ARの精度が悪い」のではなく「検証する版が未配信」です。以下の確認コマンドは、その違いも検出します。
+GitHub Pagesの公開先は [Miyako3D](https://haruto-sa.github.io/Miyako3D/) です。宮古の水門では[現地AR](https://haruto-sa.github.io/Miyako3D/ar/onsite/)、机上の配置には[平面AR](https://haruto-sa.github.io/Miyako3D/ar/place/)を開きます。[宮古での動作報告](eval/decision.md)を記録しています。
 
 ## デモと本番の違い
 
@@ -25,8 +21,8 @@
 | --- | --- | --- |
 | 目的 | 配置と端末対応、GPS方式の比較、補正値を探す | 利用者が同じ配置を再現できるか確認 |
 | 成果物 | `INCLUDE_LAB=1` でビルド | `INCLUDE_LAB` を指定せずビルド |
-| 平面AR | `/ar/place/` | GitHub Pagesは `/ARv2/ar/place/`、Cloudflareは `/ar/place/` |
-| カメラなし | `/viewer/` | GitHub Pagesは `/ARv2/viewer/` |
+| 平面AR | `/ar/place/` | GitHub Pagesは `/Miyako3D/ar/place/`、Cloudflareは `/ar/place/` |
+| カメラなし | `/viewer/` | GitHub Pagesは `/Miyako3D/viewer/` |
 | GPS比較 | `/lab/compare/`、`/lab/ar/...` が使える | `/ar/onsite/` で宮古の水門を表示する |
 | 検証用建物 | 第二地域連携棟の仮モデルがある | モデルと地点設定を出力しない |
 | 補正設定 | 地点設定の `debug:true` を利用できる | 出力される地点設定は `debug:false`(ビルド時に強制) |
@@ -92,7 +88,7 @@ cloudflared tunnel --url http://127.0.0.1:4331 --http-host-header localhost
 同じコミットから本番用にビルドします。
 
 ```bash
-# GitHub Pages(/ARv2/ 配信)
+# GitHub Pages(/Miyako3D/ 配信)
 DEPLOY_TARGET=gh-pages npm run build
 npm run verify-placement -- --dir dist --expect production
 
@@ -108,16 +104,16 @@ CIでも両方を検証します。AR・ビューアのHTML、設定、GLBファ
 GitHub Pagesの本番は `main` への取り込み後にデプロイされます。デプロイ完了後、**公開URLそのもの**を確認します。
 
 ```bash
-npm run verify-placement -- --url https://haruto-sa.github.io/ARv2/ --expect production
+npm run verify-placement -- --url https://haruto-sa.github.io/Miyako3D/ --expect production
 ```
 
 Cloudflareは実際の本番URLを `--url` に渡します。デモの公開URLの場合は `--expect demo` です。同じ版であることまで確認するときは、保存したコミットIDを指定します。
 
 ```bash
-npm run verify-placement -- --url https://haruto-sa.github.io/ARv2/ --expect production --commit <リリースのコミットID>
+npm run verify-placement -- --url https://haruto-sa.github.io/Miyako3D/ --expect production --commit <リリースのコミットID>
 ```
 
-コマンドが通ったら、スマホで `/ARv2/ar/place/` を開き、上記の実機手順をもう一度行います。デモで動いたことだけを本番の合格にしないでください。権限を拒否→再試行、AR非対応端末→ビューア、初回案内・使い方の再表示、ホーム、キャッシュを空にした初回読み込みも確認します。
+コマンドが通ったら、スマホで `/Miyako3D/ar/place/` を開き、上記の実機手順をもう一度行います。デモで動いたことだけを本番の合格にしないでください。権限を拒否→再試行、AR非対応端末→ビューア、初回案内・使い方の再表示、ホーム、キャッシュを空にした初回読み込みも確認します。
 
 ## 5. 現地の実物大モデルを確認する場合
 

@@ -43,4 +43,4 @@
 - [ ] 失敗時の表示・復帰と性能の回帰を確認
 - [ ] 未検証項目、測定条件、公開を止める理由を明記
 
-[公開品質ゲート](https://github.com/Haruto-Sa/ARv2/blob/main/docs/release-quality-gate.md)
+[公開品質ゲート](https://github.com/Haruto-Sa/Miyako3D/blob/main/docs/release-quality-gate.md)

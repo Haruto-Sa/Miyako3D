@@ -3,13 +3,13 @@
 GitHub Actions 側にシークレットは追加しない(Cloudflare の Git 連携を使う方針)。
 
 1. Cloudflare ダッシュボード → Workers & Pages → Import a repository
-2. リポジトリ `Haruto-Sa/ARv2` を選択、対象ブランチ `main`
+2. リポジトリ `Haruto-Sa/Miyako3D` を選択、対象ブランチ `main`
 3. ビルド設定:
    - Framework preset: Astro
    - Build command: `npm run build`
    - Deploy command: `npx wrangler versions upload`(ダッシュボードの既定のまま)
    - 環境変数: `DEPLOY_TARGET` は設定しない(未設定時は `astro.config.mjs` が root base `/` を使う)
-4. デプロイ後の URL(`*.workers.dev`)を確認し、GitHub Pages(`https://haruto-sa.github.io/ARv2/`)と並べて実機比較する
+4. デプロイ後の URL(`*.workers.dev`)を確認し、GitHub Pages(`https://haruto-sa.github.io/Miyako3D/`)と並べて実機比較する
 
 ## 補足: なぜ `wrangler.jsonc` が要るか
 
