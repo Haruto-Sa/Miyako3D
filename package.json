@@ -37,7 +37,7 @@
     "astro": "^7.4.7",
     "svelte-check": "^4.7.8",
     "tsx": "^4.23.13",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }
 }
