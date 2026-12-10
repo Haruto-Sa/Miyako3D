@@ -1,0 +1,17 @@
+# 閉伊川水門のMatterport施設ガイド（試作）
+
+12月10日、既存の点群3D空間から開ける施設別ガイドを追加。入口は `/matterport/facilities/`。既存ツアーの公開名は「Miyako」で、撮影した設備名が特定できないため「宮古の公開スキャン」として案内する。水門の扉・管理橋・操作室を仮の紹介対象とし、施設ごとの実写URLは準備中とする。[岩手県の閉伊川水門かわら版](https://www.pref.iwate.jp/engan/miya_doboku/1068764/1068765/1034800.html)
+
+## ツアーを入れる
+
+1. 見学する場所を選び、「この場所にMatterportを入れて試す」を開く。
+2. Matterportの共有URLを貼り、「プレビューする」を押す。1つのスキャンの複数の場所を紹介する場合は、各場所で取得した視点付きリンクを使う。プレビューURLはこのタブのセッション内に施設別に保存する。「入力したURLを解除」で既定の表示に戻る。[Matterportの視点付きリンク](https://support.matterport.com/s/article/How-to-Connect-Two-or-More-Spaces-with-Mattertags-and-Deep-Links?language=en_US)
+3. 全員に表示するには、[施設一覧](../../src/lib/content/matterportFacilities.ts)の該当施設の `url: null` を、公開してよい共有URLに変更してビルドする。施設の追加は同じ一覧に固有の英数字・ハイフンの `slug`、名称、説明、URLを1件追加する。Matterport側でも埋め込みを許可した空間を使用する。
+
+登録前は施設の説明と水門全体の3Dモデルへのリンクを表示する。登録後は見学開始時に対象のツアーを読み込む。埋め込みを表示できない端末では「Matterportで開く」から直接開ける。施設の動作や重畳精度を評価する現地ARとは別ページ。
+
+## 12月10日の確認
+
+- Node 22で型エラー0、単体テスト96件成功。PagesとCloudflareの本番ビルドおよび静的アセットを確認。
+- Playwrightで新規2件が両ベースパスで成功。施設切り替え、見学の開始・終了、視点付きURLのタブ内保存、解除、未登録施設と不正URLの表示を確認した。ルート配信では既存スキャンビューアの3件も成功。外部応答は試験用のHTMLを使った。
+- 別にChromiumで既存の公開ツアーを実際に読み込み、HTTP 200と「Miyako - Matterport 3D Showcase」を確認。PC幅1100 pxとスマホ幅390 pxで表示を確認した。施設別の撮影内容と実機での見学は今後の確認項目。

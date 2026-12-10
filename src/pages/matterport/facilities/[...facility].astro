@@ -1,0 +1,184 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { facilities, showcaseUrl } from '../../../lib/content/matterportFacilities';
+import { withBase } from '../../../lib/paths';
+
+export function getStaticPaths() {
+  return facilities.map(facility => ({
+    params: { facility: facility.slug || undefined },
+    props: { facility },
+  }));
+}
+const { facility } = Astro.props;
+const url = facility.url && showcaseUrl(facility.url);
+if (facility.url && !url) throw new Error(`Invalid Matterport URL for ${facility.name}`);
+const guide = withBase('/matterport/facilities/');
+---
+
+<BaseLayout noindex title={facility.name + ' | 閉伊川水門の施設ガイド | Miyako3D'}>
+  <main class="guide">
+    <nav class="crumb" aria-label="パンくず">
+      <a href={withBase('/')}>Miyako3D</a><span aria-hidden="true">/</span>
+      <a href={withBase('/matterport/')}>点群3D空間</a>
+    </nav>
+    <h1>閉伊川水門の施設ガイド</h1>
+    <p class="lead">見たい場所を選んで、水門の構造を立体的に見学できます。</p>
+    <nav class="places" aria-label="見学する場所">
+      {facilities.map(item => (
+        <a href={guide + (item.slug ? item.slug + '/' : '')}
+           aria-current={item.slug === facility.slug ? 'page' : undefined}>{item.name}</a>
+      ))}
+    </nav>
+    <section aria-labelledby="place" id="space" data-url={url ?? ''}>
+      <h2 id="place">{facility.name}</h2>
+      <p class="intro">{facility.description}</p>
+      <div class="stage">
+        <div id="cover">
+          <img src={withBase('/images/menu/heigawa-unity.jpg')} alt="" />
+          <div class="cover-content">
+            <button id="start" type="button" hidden>3Dで見学する</button>
+            <div id="pending" hidden={!!url}>
+              <p>この施設の3Dスキャンは準備中です。</p>
+              <button id="add-url" type="button" hidden>共有URLを入力</button>
+            </div>
+          </div>
+          <span class="caption">閉伊川河口の3Dモデル</span>
+        </div>
+        <iframe id="tour" hidden title={facility.name + 'のMatterportツアー'} allow="fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+      </div>
+      <div class="actions">
+        <button id="stop" type="button" hidden>見学を閉じる</button>
+        <a id="external" href={url ?? undefined} hidden={!url} target="_blank" rel="noopener noreferrer">Matterportで開く ↗</a>
+        <a href={withBase('/viewer/')}>水門全体を3Dモデルで見る</a>
+      </div>
+      <details id="preview" hidden open={!url}>
+        <summary>この場所にMatterportを入れて試す</summary>
+        <form>
+          <label for="share-url">Matterportの共有URL</label>
+          <p id="help">場所を指定したリンクも使えます。入力したURLはこのタブ内でのみ使用します。</p>
+          <div class="input-row">
+            <input id="share-url" type="url" required placeholder="https://my.matterport.com/show/?m=…" aria-describedby="help" autocomplete="off" />
+            <button type="submit">プレビューする</button>
+          </div>
+          <button id="reset" type="button" hidden>入力したURLを解除</button>
+          <output id="feedback" aria-live="polite"></output>
+        </form>
+      </details>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  import { showcaseUrl } from '../../../lib/content/matterportFacilities';
+  const space = document.querySelector<HTMLElement>('#space')!;
+  const cover = document.getElementById('cover')!;
+  const tour = document.querySelector<HTMLIFrameElement>('#tour')!;
+  const external = document.querySelector<HTMLAnchorElement>('#external')!;
+  const start = document.querySelector<HTMLButtonElement>('#start')!;
+  const stop = document.querySelector<HTMLButtonElement>('#stop')!;
+  const input = document.querySelector<HTMLInputElement>('#share-url')!;
+  const reset = document.querySelector<HTMLButtonElement>('#reset')!;
+  const feedback = document.getElementById('feedback')!;
+  const key = 'miyako3d:matterport:' + location.pathname.replace(/\/$/, '');
+  let current = '';
+
+  function showTour(open: boolean) {
+    tour.hidden = !open;
+    cover.hidden = open;
+    stop.hidden = !open;
+    if (open) tour.src = current;
+    else tour.removeAttribute('src');
+  }
+
+  function select(override: string) {
+    current = override || space.dataset.url || '';
+    input.value = override;
+    reset.hidden = !override;
+    start.hidden = !current;
+    document.getElementById('pending')!.hidden = !!current;
+    external.hidden = !current;
+    if (current) external.href = current;
+    else external.removeAttribute('href');
+    showTour(false);
+  }
+
+  let saved = '';
+  try { saved = sessionStorage.getItem(key) ?? ''; } catch { /* Preview also works without storage. */ }
+  select(showcaseUrl(saved) ?? '');
+  const preview = document.querySelector<HTMLDetailsElement>('#preview')!;
+  preview.hidden = false;
+  const addUrl = document.querySelector<HTMLButtonElement>('#add-url')!;
+  addUrl.hidden = false;
+  addUrl.onclick = () => { preview.open = true; input.focus(); };
+  start.onclick = () => { showTour(true); tour.focus(); };
+  stop.onclick = () => { showTour(false); start.focus(); };
+  input.oninput = () => { input.setCustomValidity(''); feedback.textContent = ''; };
+  input.form!.onsubmit = event => {
+    event.preventDefault();
+    const url = showcaseUrl(input.value.trim());
+    if (!url) {
+      input.setCustomValidity('Matterportの共有URL（https://my.matterport.com/show/?m=…）を入力してください。');
+      input.reportValidity();
+      return;
+    }
+    try { sessionStorage.setItem(key, url); } catch { /* The current page can still preview the URL. */ }
+    select(url);
+    showTour(true);
+    tour.scrollIntoView({ block: 'center' });
+    feedback.textContent = 'この場所のプレビュー用URLを設定しました。';
+  };
+  reset.onclick = () => {
+    try { sessionStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+    select('');
+    input.setCustomValidity('');
+    feedback.textContent = '入力したURLを解除しました。';
+    input.focus();
+  };
+</script>
+
+<style>
+  .guide { max-width: 1024px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 64px; }
+  .guide [hidden] { display: none !important; }
+  a { color: #195d76; text-underline-offset: .2em; }
+  .crumb, .places, .actions, .input-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .crumb { font-size: .9rem; margin-bottom: 28px; }
+  .crumb a:first-child { font-weight: 700; }
+  h1 { font-size: clamp(1.75rem, 4.2vw, 3.1rem); margin: 0; line-height: 1.2; }
+  .lead, .intro, #help { line-height: 1.65; color: var(--text-soft); }
+  .places { border-block: 1px solid #bacecf; padding-block: 12px; gap: 6px; margin: 24px 0; }
+  .places a, button, summary { font: inherit; font-weight: 650; cursor: pointer; }
+  .places a, button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 8px 15px; border-radius: 8px; }
+  .places a { text-decoration: none; color: var(--text); }
+  .places a:hover { background: #dcebf1; }
+  .places [aria-current="page"], button { color: white; background: #16465b; }
+  .places [aria-current="page"]:hover { background: #16465b; }
+  h2 { margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.9rem); }
+  .intro { margin: 6px 0 16px; }
+  .stage { height: clamp(265px, 46vw, 490px); position: relative; }
+  #cover, iframe { width: 100%; height: 100%; border: 0; border-radius: 12px; overflow: hidden; }
+  #cover { position: relative; background: #193e50; display: grid; place-items: center; isolation: isolate; }
+  #cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .58; z-index: -1; }
+  .caption { position: absolute; bottom: 10px; right: 12px; font-size: .75rem; color: white; background: #173442; padding: 3px 7px; border-radius: 4px; }
+  .cover-content { text-align: center; padding: 12px; }
+  #start, #add-url { background: #fff; color: #163c4c; padding: 12px 20px; }
+  #pending { background: #102f40e8; color: white; padding: 16px 20px; border-radius: 10px; }
+  #pending p { margin: 0 0 10px; }
+  button { border: 1px solid transparent; }
+  .actions { gap: 8px 20px; margin-top: 6px; }
+  .actions a, summary { padding-block: 12px; }
+  #preview { margin-top: 12px; border-top: 1px solid #bacecf; }
+  form { padding: 10px 0; }
+  label { font-weight: 650; }
+  #help { font-size: .9rem; margin: 4px 0 10px; }
+  .input-row { align-items: stretch; }
+  input { min-width: 0; flex: 1 1 230px; font: inherit; padding: 10px; border: 1px solid #77939e; border-radius: 6px; }
+  #reset { background: transparent; color: #195d76; text-decoration: underline; padding-inline: 0; }
+  output { display: block; }
+  :focus-visible { outline: 3px solid #2876a1; outline-offset: 3px; }
+  @media (max-width: 520px) {
+    .guide { padding-top: 16px; }
+    .places { display: grid; grid-template-columns: 1fr 1fr; margin: 16px 0; }
+    .places a { border: 1px solid #bdcfd6; padding-inline: 5px; }
+    .crumb { margin-bottom: 18px; }
+  }
+</style>
