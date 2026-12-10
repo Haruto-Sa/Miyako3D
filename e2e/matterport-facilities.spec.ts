@@ -4,6 +4,54 @@ import { deployPrefix } from '../scripts/deploy-base.mjs';
 const guide = deployPrefix + '/matterport/facilities/';
 const sample = 'https://my.matterport.com/show/?m=iv6KVjdHh2e';
 
+const rooms = [
+  { name: '開閉操作室', model: 'vYNCrjgmwy7', slug: 'operating-room' },
+  { name: '操作室・エンジンルーム', model: 'V6LDQn5Vb5J', slug: 'engine-room' },
+];
+
+test('案内図の施設名から対応するMatterportを直接開き、戻って次の施設を選べる', async ({ page }) => {
+  const visits: string[] = [];
+  await page.route('https://my.matterport.com/**', route => {
+    visits.push(route.request().url());
+    return route.fulfill({ contentType: 'text/html', body: 'Showcase' });
+  });
+  for (const entry of [deployPrefix + '/matterport/', guide]) {
+    await page.goto(entry);
+    const figure = page.getByRole('figure', { name: '閉伊川水門の施設案内図' });
+    await expect(figure.getByRole('img')).toHaveJSProperty('naturalWidth', 1440);
+    await expect(figure.getByRole('link')).toHaveCount(2);
+    for (const room of rooms) {
+      const pin = figure.getByRole('link', { name: room.name, exact: true });
+      const url = 'https://my.matterport.com/show/?m=' + room.model + '&play=1';
+      await pin.locator('span').click();
+      await expect(page).toHaveURL(url);
+      await page.goBack();
+      await expect(figure).toBeVisible();
+    }
+  }
+  expect(visits).toHaveLength(4);
+  for (const room of rooms) {
+    await page.goto(guide + room.slug + '/');
+    await expect(page.getByRole('link', { name: 'Matterportで開く' })).toHaveAttribute('href', 'https://my.matterport.com/show/?m=' + room.model);
+  }
+});
+
+test('スマートフォン幅でも図上のピンを直接タップできる @touch', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await page.route('https://my.matterport.com/**', route => route.fulfill({ body: 'Showcase' }));
+  for (const room of rooms) {
+    await page.goto(deployPrefix + '/matterport/');
+    const figure = page.getByRole('figure');
+    const pin = figure.getByRole('link', { name: room.name });
+    const box = await pin.locator('span').boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await pin.tap({ position: { x: 22, y: 22 } });
+    await expect(page).toHaveURL('https://my.matterport.com/show/?m=' + room.model + '&play=1');
+  }
+});
+
 test('公開済みスキャンを選んで読み込み、施設を移るとその施設の説明に切り替わる', async ({ page }) => {
   const visits: string[] = [];
   await page.route('https://my.matterport.com/**', route => {
@@ -19,7 +67,7 @@ test('公開済みスキャンを選んで読み込み、施設を移るとそ�
   expect(visits).toEqual([sample]);
   await page.getByRole('button', { name: '見学を閉じる' }).click();
   await expect(page.locator('#tour')).not.toHaveAttribute('src', /.+/);
-  for (const name of ['管理橋', '操作室', '水門の扉']) {
+  for (const name of ['管理橋', '水門の扉']) {
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     await expect(page.getByText('この施設の3Dスキャンは準備中です。')).toBeVisible();

@@ -15,3 +15,22 @@
 - Node 22で型エラー0、単体テスト96件成功。PagesとCloudflareの本番ビルドおよび静的アセットを確認。
 - Playwrightで新規2件が両ベースパスで成功。施設切り替え、見学の開始・終了、視点付きURLのタブ内保存、解除、未登録施設と不正URLの表示を確認した。ルート配信では既存スキャンビューアの3件も成功。外部応答は試験用のHTMLを使った。
 - 別にChromiumで既存の公開ツアーを実際に読み込み、HTTP 200と「Miyako - Matterport 3D Showcase」を確認。PC幅1100 pxとスマホ幅390 pxで表示を確認した。施設別の撮影内容と実機での見学は今後の確認項目。
+
+## 12月11日　水門の図から室内を見学する
+
+`/matterport/` と `/matterport/facilities/` の図上で、施設名または丸いピンを押すと同じタブで見学が始まる。ブラウザの「戻る」で次の施設を選べる。案内図は水門ビューアと同じ[水門モデル](../../public/models/suimon-kousin.glb)をBlenderで斜め上から正投影した静止画（1440 × 540、WebP、23,740バイト）。図を見る段階ではGLBやMatterportを読み込まない。
+
+| 施設 | ご指定の公開スキャン | モデル上の位置 |
+| --- | --- | --- |
+| 開閉操作室 | [室内を見学](https://my.matterport.com/show/?m=vYNCrjgmwy7) | 仮位置 |
+| 操作室・エンジンルーム | [室内を見学](https://my.matterport.com/show/?m=V6LDQn5Vb5J) | 仮位置 |
+
+リンクには自動起動用の `play=1` を付ける。2026-12-11に両方の共有URLでHTTP 200を確認。既存の「宮古の公開スキャン」は施設別ガイドから見学できる。[Matterport公式のパラメータ説明](https://support.matterport.com/s/article/How-to-Connect-Two-or-More-Spaces-with-Mattertags-and-Deep-Links?language=en_US)
+
+モデルのメッシュ名からは各室を特定できない。撮影した建屋が分かる外観写真や図面と照合できたら、[施設一覧](../../src/lib/content/matterportFacilities.ts)の `pin.x`（図の左からの%）と `pin.y`（上からの%）を更新し、仮位置の注記を見直す。モデルを実物に近づける後続作業では、屋根や窓の形と配置を現地写真で照合し、改修後のモデルから同じ構図で図を再出力する。今回の投影はBlender座標でモデル全体の中心から見て (1, −0.42, 0.5) の方向にカメラを置いたもの。
+
+### 12月11日の確認（JST）
+
+- Node 22で `npm run check` の型エラー0、`npm test` の単体テスト96件成功。
+- `DEPLOY_TARGET=gh-pages` と `cloudflare` で `npm run build`、`node scripts/verify-production-assets.mjs dist`、`scripts/assert-no-lab.sh` を実行。
+- `npm run test:e2e -- e2e/matterport-facilities.spec.ts` で両配信パスの図の読込・施設名のクリック・戻る操作・幅320pxのWebKitのピンタップを検証。Cloudflare用では既存の `e2e/scan-viewer.spec.ts` も対象。外部応答には試験用HTMLを使用。実機での室内移動と、撮影位置の現地照合は未検証。

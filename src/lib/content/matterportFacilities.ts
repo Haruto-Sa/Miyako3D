@@ -20,9 +20,17 @@ export const facilities = [
   },
   {
     slug: 'operating-room',
-    name: '操作室',
-    description: '水門の扉を動かすための設備がある場所です。水門の上にある部屋と、その下にある扉を結び付けて見てみましょう。',
-    url: null,
+    name: '開閉操作室',
+    description: '水門の扉の開閉を担う部屋です。室内の様子を360度見学できます。',
+    url: 'https://my.matterport.com/show/?m=vYNCrjgmwy7',
+    pin: { x: 34, y: 46 },
+  },
+  {
+    slug: 'engine-room',
+    name: '操作室・エンジンルーム',
+    description: '操作室とエンジンルームの内部を撮影したツアーです。視点を移しながら空間のつながりを見てみましょう。',
+    url: 'https://my.matterport.com/show/?m=V6LDQn5Vb5J',
+    pin: { x: 64.5, y: 25 },
   },
 ];
 

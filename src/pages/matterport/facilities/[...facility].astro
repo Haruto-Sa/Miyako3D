@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import MatterportFacilityDiagram from '../../../components/MatterportFacilityDiagram.astro';
 import { facilities, showcaseUrl } from '../../../lib/content/matterportFacilities';
 import { withBase } from '../../../lib/paths';
 
@@ -22,7 +23,10 @@ const guide = withBase('/matterport/facilities/');
       <a href={withBase('/matterport/')}>点群3D空間</a>
     </nav>
     <h1>閉伊川水門の施設ガイド</h1>
-    <p class="lead">見たい場所を選んで、水門の構造を立体的に見学できます。</p>
+    {!facility.slug && <>
+      <p class="lead">図の施設名やピンを押すと、Matterportで室内を見学できます。</p>
+      <MatterportFacilityDiagram />
+    </>}
     <nav class="places" aria-label="見学する場所">
       {facilities.map(item => (
         <a href={guide + (item.slug ? item.slug + '/' : '')}
@@ -50,6 +54,7 @@ const guide = withBase('/matterport/facilities/');
         <button id="stop" type="button" hidden>見学を閉じる</button>
         <a id="external" href={url ?? undefined} hidden={!url} target="_blank" rel="noopener noreferrer">Matterportで開く ↗</a>
         <a href={withBase('/viewer/')}>水門全体を3Dモデルで見る</a>
+        {facility.slug && <a href={guide + '#facility-map'}>図から別の施設を選ぶ</a>}
       </div>
       <details id="preview" hidden open={!url}>
         <summary>この場所にMatterportを入れて試す</summary>
