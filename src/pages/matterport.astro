@@ -2,51 +2,27 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import MatterportFacilityDiagram from '../components/MatterportFacilityDiagram.astro';
 import { withBase } from '../lib/paths';
+import '../styles/watergate-guide.css';
 ---
-
-<BaseLayout title="点群3D空間(Matterport) | Miyako3D">
-  <main class="wrap">
-    <a class="back-link" href={withBase('/')}>&larr; トップへ戻る</a>
-    <h1>閉伊川水門を見学する</h1>
-    <p>図の施設名やピンを押すと、Matterportで室内を見学できます。</p>
-    <MatterportFacilityDiagram />
+<BaseLayout title="閉伊川水門の室内見学（Matterport） | Miyako3D">
+  <main class="watergate-guide">
+    <a class="back" href={withBase('/')}>&larr; トップへ戻る</a>
+    <h1>閉伊川水門の室内を見学する</h1>
+    <p class="lead">川を横切って並ぶ塔と、その端の建屋。外からは重なって見える2つの施設を、3Dで回して見比べ、Matterportで室内まで見学できます。</p>
+    <a class="primary" href={withBase('/viewer/')}>3Dを回して施設の位置を見る</a>
+    <section aria-labelledby="tours">
+      <h2 id="tours">図から室内へ</h2>
+      <p>開閉操作室は図の右端の塔、操作室・エンジンルームはその右隣の建屋です。見たい施設の名前を押してください。</p>
+      <MatterportFacilityDiagram />
+    </section>
     <nav aria-label="関連する見学先">
-      <a href={withBase('/viewer/')}>水門全体を3Dモデルで見る</a>
+      <a href={withBase('/ar/')}>ARで実物とモデルを重ねる</a>
       <a href={withBase('/matterport/facilities/#space')}>宮古の公開スキャン・施設別ガイド</a>
     </nav>
   </main>
 </BaseLayout>
 
 <style>
-  .wrap {
-    width: min(1100px, 100% - 32px);
-    margin: 32px auto 48px;
-  }
-
-  .back-link {
-    display: inline-block;
-    margin-bottom: 18px;
-    color: #557183;
-    text-decoration: none;
-    font-size: 14px;
-  }
-
-  .back-link:hover {
-    color: #176f92;
-  }
-
-  h1 {
-    margin: 0 0 8px;
-    font-size: 24px;
-    color: #173a4e;
-  }
-
-  p {
-    margin: 0 0 18px;
-    color: #557183;
-    line-height: 1.7;
-  }
-
-  nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 14px; }
-  nav a { display: inline-flex; align-items: center; min-height: 44px; color: #195d76; text-underline-offset: .2em; }
+  h2 { margin: 28px 0 4px; font-size: 1.35rem; }
+  section p { margin: 0 0 12px; }
 </style>

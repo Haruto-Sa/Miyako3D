@@ -1,9 +1,10 @@
 ---
 import { withBase } from '../../lib/paths';
+import FacilityTourLabels from '../../components/FacilityTourLabels.astro';
 interface Props { viewer?: boolean }
 const { viewer = false } = Astro.props;
 const guide = viewer ? [
-  { icon: '↔', title: '水門をまわして見る', text: 'ドラッグで水門を回し、ピンチやスクロールで拡大できます。水門の端にあるエンジンルームの建屋は、スケッチに基づく概形です。' },
+  { icon: '↔', title: '水門をまわして見る', text: 'ドラッグで水門を回し、ピンチやスクロールで拡大できます。施設が奥に回っても線の先が建屋の位置を示します。施設名を押すと室内を見学できます。エンジンルームの建屋はスケッチに基づく概形です。' },
   { icon: '▷', title: '扉の動きを確かめる', text: '画面下のボタンで扉の動きを一時停止・再生できます。「大きさ・向きを調整」を開くと、水門の全幅や向きを変えられます。' },
   { icon: '⌂', title: 'いつでもホームに戻れる', text: '左上の「ホーム」から別の体験を選べます。操作に迷ったら、右上の「使い方」でこの案内をもう一度開けます。' },
 ] : [
@@ -14,7 +15,7 @@ const guide = viewer ? [
 ---
 <link rel="stylesheet" href={withBase('/shared/experience.css')} />
 <main id="placement" data-viewer={String(viewer)} data-mode={viewer ? 'viewer' : 'loading'}>
-  <div id="viewport" aria-label="水門の3D表示"></div>
+  <div id="viewport" aria-label="水門の3D表示">{viewer && <FacilityTourLabels />}</div>
   <section id="overlay">
     <header class="experience-header"><a id="home" href={withBase('/')} aria-label="ホームに戻る">⌂ ホーム</a><h1>{viewer ? '水門3Dビューア' : '平面AR'}</h1><button id="help" aria-label="使い方を開く">? 使い方</button></header>
     <div class="camera-card" id="camera-card">
@@ -41,7 +42,7 @@ const guide = viewer ? [
           <label>向き<input id="rotation" aria-label="水門の向き" type="range" min="-180" max="180" step="1" value="0" /></label>
         </details>
       </fieldset>
-      <p id="viewer-help">ドラッグで回転 · ピンチやスクロールで拡大縮小</p>
+      <p id="viewer-help">{viewer ? 'ドラッグで回転 · ピンチで拡大 · 施設名を押して室内を見学' : 'ドラッグで回転 · ピンチやスクロールで拡大縮小'}</p>
       <a id="viewer-link" class="viewer-link" href={withBase('/viewer')} hidden>カメラなしで、扉の動きを見る →</a>
     </div>
   </section>
@@ -64,4 +65,16 @@ const guide = viewer ? [
   main[data-mode='loading'],main[data-mode='camera-intro']{background:#f0f6f9}main[data-mode='camera-intro'] :global(.experience-header h1),main[data-mode='loading'] :global(.experience-header h1){color:#1e4356}main[data-mode='camera-intro'] #status,main[data-mode='loading'] #status{top:auto;bottom:225px;background:none;color:#557283;border:0}main[data-mode='viewer'] #status{font-size:12px}main[data-mode='viewer'] .control-dock .actions:empty{display:none}
   @media(max-height:700px){.camera-card{top:45%;transform:translate(-50%,-70%)}.camera-symbol{width:64px;height:64px;font-size:44px;margin:10px auto}.camera-card h2{font-size:24px}.camera-note{display:none}main[data-mode='camera-intro'] #status,main[data-mode='loading'] #status{bottom:190px}}
   @media(max-height:480px){.camera-card{display:none}main[data-mode='camera-intro'] #status,main[data-mode='loading'] #status{top:85px;bottom:auto}}
+  main[data-viewer='true'] { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  main[data-viewer='true'] #overlay { display: contents; }
+  main[data-viewer='true'] .experience-header { position: static; grid-row: 1; }
+  main[data-viewer='true'] #status { position: static; transform: none; grid-row: 2; justify-self: center; padding: 2px 10px; }
+  main[data-viewer='true'] #viewport { position: relative; grid-row: 3; overflow: hidden; }
+  main[data-viewer='true'] .control-dock { position: static; grid-row: 4; justify-self: center; transform: none; margin-bottom: max(8px, env(safe-area-inset-bottom)); }
+  @media (orientation: landscape) and (max-height: 520px) {
+    main[data-viewer='true'] .control-dock { padding-block: 4px; }
+    main[data-viewer='true'] #model-controls { display: flex; align-items: baseline; gap: 16px; margin: 0; }
+    main[data-viewer='true'] #adjustments { margin: 0; padding: 0; border: 0; flex: 1; }
+    main[data-viewer='true'] #animation { flex: 1; }
+  }
 </style>

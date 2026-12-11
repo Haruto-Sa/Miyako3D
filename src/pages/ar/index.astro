@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../lib/paths';
+import '../../styles/watergate-guide.css';
+---
+<BaseLayout title="閉伊川水門のARガイド | Miyako3D">
+  <main class="watergate-guide">
+    <a class="back" href={withBase('/content/')}>← 体験一覧</a>
+    <h1>閉伊川水門をARで見る</h1>
+    <p class="lead">水面から立ち上がる柱と、柱をつなぐ管理橋。宮古の現地では、この2つを目印に実物と3Dモデルを重ねられます。</p>
+    <figure>
+      <div class="alignment">
+        <div class="model">
+          <img src={withBase('/images/ar/heigawa-alignment.webp')} width="1440" height="540"
+            alt="閉伊川水門のモデルを斜めから見た図。柱の側面に縦の輪郭があり、管理橋が柱の間に横に延びる。" />
+          <span class="pier" aria-hidden="true">柱の側面</span>
+          <span class="bridge" aria-hidden="true">管理橋の上辺</span>
+        </div>
+      </div>
+      <figcaption>現地ARで表示する水門モデル。遠くからは柱の並び、斜めからは手前と奥の柱の重なりを見比べます。</figcaption>
+    </figure>
+    <div class="modes">
+      <section>
+        <h2>宮古の水門で重ねる</h2>
+        <p>水門から300 m以内で現地ARを開始します。カメラを左右に向けて柱の縦の輪郭を重ね、画面を上下になぞって橋の高さを合わせます。「この位置で確定」を押すと配置が固定されます。</p>
+        <a class="primary" href={withBase('/ar/onsite/')}>現地ARを開く</a>
+      </section>
+      <section>
+        <h2>机の上で眺める</h2>
+        <p>対応するスマートフォンで平面ARを開き、机や床に縮小模型を置きます。正面と斜めから眺めると、柱の手前に見える部分と奥に隠れる部分が変わります。</p>
+        <a class="secondary" href={withBase('/ar/place')}>平面ARを開く</a>
+      </section>
+    </div>
+    <nav aria-label="水門の関連体験">
+      <a href={withBase('/viewer/')}>カメラを使わずに3Dを回す</a>
+      <a href={withBase('/matterport/')}>Matterportで室内を見学する</a>
+    </nav>
+  </main>
+</BaseLayout>
+
+<style>
+  .alignment { padding-top: 24px; border: 1px solid #b7cdd3; border-radius: 14px; background: linear-gradient(140deg,#f7faf6,#d5e7ec); }
+  .model { position: relative; margin-inline: auto; max-width: 900px; }
+  img { width: 100%; height: auto; display: block; }
+  .model span { --stem: clamp(18px, 3vw, 38px); position: absolute; padding: 4px 10px; border-radius: 4px; color: #fff; background: #16465b; font-size: clamp(.75rem, 2vw, .95rem); font-weight: 650; white-space: nowrap; transform: translate(-50%, calc(-100% - var(--stem))); }
+  .model span::after { content: ''; position: absolute; left: 50%; top: 100%; height: var(--stem); border-left: 2px solid #16465b; }
+  .pier { left: 24.5%; top: 40%; }
+  .bridge { left: 78.5%; top: 38%; }
+  .modes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 280px),1fr)); gap: 24px 48px; margin-top: 32px; }
+  .modes section { border-top: 2px solid #8cb0bb; padding-top: 16px; }
+  .modes h2 { margin: 0; font-size: 1.35rem; }
+</style>

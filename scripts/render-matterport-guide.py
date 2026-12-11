@@ -11,9 +11,10 @@ from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
 output = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
+alignment_view = "--ar" in sys.argv[sys.argv.index("--") + 2:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(root / "public/models/suimon-kousin.glb"))
-annex = json.loads((root / "src/lib/model/heigawaGuideAnnex.json").read_text())
+annex = [] if alignment_view else json.loads((root / "src/lib/model/heigawaGuideAnnex.json").read_text())
 for part in annex:
     x, y, z = part["center"]
     width, height, depth = part["size"]
@@ -36,7 +37,7 @@ corners = [obj.matrix_world @ Vector(p) for obj in scene.objects if obj.type == 
 center = Vector([(min(p[i] for p in corners) + max(p[i] for p in corners)) / 2 for i in range(3)])
 bpy.ops.object.camera_add()
 camera = bpy.context.object
-direction = Vector((1, -.42, .5)).normalized()
+direction = Vector((1, -.40, .16) if alignment_view else (1, -.42, .5)).normalized()
 camera.location = center + direction * 240
 camera.rotation_euler = (-direction).to_track_quat('-Z', 'Y').to_euler()
 camera.data.type = 'ORTHO'
@@ -66,7 +67,8 @@ scene.render.image_settings.color_mode = 'RGBA'
 scene.render.filepath = str(output)
 bpy.ops.render.render(write_still=True)
 
-# Project one exterior point on each guide shape into the diagram's CSS coordinates.
-for name, point in [("operating-room", (-9, 82, 31.5)), ("engine-room", (13.5, 94, 14.5))]:
-    p = world_to_camera_view(scene, camera, Vector(point))
-    print(f"{name}: x={100*p.x:.2f}%, y={100*(1-p.y):.2f}%")
+if not alignment_view:
+    for name, pin in json.loads((root / "src/lib/content/heigawaGuidePins.json").read_text()).items():
+        x, y, z = pin["model"]
+        p = world_to_camera_view(scene, camera, Vector((x, -z, y)))
+        print(f"{name}: x={100*p.x:.2f}%, y={100*(1-p.y):.2f}%")

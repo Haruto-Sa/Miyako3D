@@ -9,6 +9,55 @@ const rooms = [
   { name: '操作室・エンジンルーム', model: 'V6LDQn5Vb5J', slug: 'engine-room' },
 ];
 
+test('現地ARの開始前に位置合わせ図を読み、2つの紹介ページを行き来できる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 660 });
+  await page.goto(deployPrefix + '/ar/onsite/');
+  await page.getByRole('link', { name: '柱と橋の合わせ方を図で見る' }).click();
+  await expect(page).toHaveURL(/\/ar\/$/);
+  await expect(page.getByRole('img')).toHaveJSProperty('naturalWidth', 1440);
+  await expect(page.getByRole('link', { name: '現地ARを開く' })).toHaveAttribute('href', deployPrefix + '/ar/onsite/');
+  await expect(page.getByRole('link', { name: '平面ARを開く' })).toHaveAttribute('href', deployPrefix + '/ar/place');
+  await page.getByRole('link', { name: 'Matterportで室内を見学する' }).click();
+  await expect(page.getByRole('figure').getByRole('link')).toHaveCount(2);
+  await page.getByRole('link', { name: 'ARで実物とモデルを重ねる' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('閉伊川水門をARで見る');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('水門を回しても施設の目印が追従し、施設名から見学できる @webgl', async ({ page }) => {
+  test.slow(); // Loads the full model and exercises damped camera movement on software WebGL in CI.
+  await page.setViewportSize({ width: 1000, height: 760 });
+  await page.route('https://my.matterport.com/**', route => route.fulfill({ body: 'Showcase' }));
+  await page.goto(deployPrefix + '/matterport/');
+  await page.getByRole('link', { name: '3Dを回して施設の位置を見る' }).click();
+  const pins = page.locator('[data-model-pin]');
+  const pinX = () => pins.evaluateAll(items => items.map(el => parseFloat((el as HTMLElement).style.getPropertyValue('--x'))));
+  await expect(pins.first().getByRole('link')).toBeVisible();
+  const initial = await pinX();
+  expect(initial[0]).toBeGreaterThan(50);
+  expect(initial[1]).toBeGreaterThan(initial[0]);
+
+  await page.locator('#animation').click();
+  await page.locator('#adjustments summary').click();
+  await page.getByLabel('水門の全幅').fill('0.32');
+  await expect.poll(async () => (await pinX())[1]).toBeGreaterThan(initial[1] + 2);
+  await page.getByLabel('水門の全幅').fill('0.2');
+  await page.getByLabel('水門の向き').fill('180');
+  await expect.poll(async () => Math.max(...await pinX())).toBeLessThan(50);
+  await page.locator('#adjustments summary').click();
+  const canvas = (await page.locator('#viewport canvas').boundingBox())!;
+  await page.mouse.move(canvas.x + canvas.width * .5, canvas.y + canvas.height * .55);
+  await page.mouse.down();
+  // OrbitControls maps a horizontal drag of half the canvas height to a half turn.
+  await page.mouse.move(canvas.x + canvas.width * .5 + canvas.height / 2, canvas.y + canvas.height * .55, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.min(...await pinX())).toBeGreaterThan(50);
+  await page.setViewportSize({ width: 844, height: 390 });
+  const label = page.getByRole('link', { name: rooms[1].name, exact: true });
+  await label.click();
+  await expect(page).toHaveURL('https://my.matterport.com/show/?m=' + rooms[1].model + '&play=1');
+});
+
 test('案内図の施設名から対応するMatterportを直接開き、戻って次の施設を選べる', async ({ page }) => {
   const visits: string[] = [];
   await page.route('https://my.matterport.com/**', route => {

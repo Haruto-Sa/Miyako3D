@@ -41,7 +41,7 @@
 
 回転できる `/viewer/` と案内図の描画には、共通の[建屋形状](../../src/lib/model/heigawaGuideAnnex.json)を使う。水門は既存のGLB、隣接建屋は基壇・外壁・屋根の3部材で表示する。現地ARの位置基準には既存の水門GLBを使う。
 
-案内図を再生成する場合はリポジトリのルートで以下を実行する。スクリプトが出力する投影位置を[施設一覧](../../src/lib/content/matterportFacilities.ts)の `pin` に反映する。
+案内図を再生成する場合はリポジトリのルートで以下を実行する。スクリプトが出力する投影位置を[施設の目印](../../src/lib/content/heigawaGuidePins.json)の `x`・`y` に反映する。
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python scripts/render-matterport-guide.py -- /tmp/heigawa-guide.png
@@ -53,3 +53,11 @@ cwebp -quiet -q 85 /tmp/heigawa-guide.png -o public/images/matterport/heigawa-gu
 - Node 22の `npm run check` は型エラー0、`npm test` は96件成功。
 - `npm run test:e2e -- e2e/matterport-facilities.spec.ts` で、2施設のリンクと案内図上の位置、320px幅でのタップをPages・Cloudflareの両パスで確認。各4件成功。
 - `npm run test:e2e -- e2e/viewer-webgl.spec.ts` の実モデルを使う8件が成功。別途、Chromiumで3Dビューアを回転させて新しい建屋が水門の端に表示されることを目視確認。寸法と外観の現地照合は未実施。
+
+## 12月11日　回転中の施設表示とAR・Matterportの紹介
+
+- `/viewer/` は案内図と同じ側から見た水門を表示する。施設名から延びる線の先が、塔や建屋のどこを指すかを示す。ドラッグ、モデルの向き・全幅の変更、拡大、画面の縦横切替に対応する。名前を押すと対応するMatterportを同じタブで開く。奥に回った建屋にも目印を表示し、画面外へ出た点は隠す。
+- 案内図を描くBlenderと3Dビューアは、同じモデルローカル座標を使用する。Three.jsのY-up座標をBlenderでは `(x, -z, y)` として扱う。[目印](../../src/lib/content/heigawaGuidePins.json)の `model` が共通の元データ。ビューアの描画後にモデル・ビュー・射影行列で画面へ投影する。独立したアニメーションループや地理座標の取得は不要。
+- `/ar/` は柱の縦の輪郭と管理橋の上辺を図で示し、現地ARと平面ARの開始画面にリンクする。`/matterport/` は施設の見分け方、静止画からの見学、モデルを回して見学する方法を案内する。提供された現地写真30枚は手元で参照した。掲載画像は既存のモデルから描画したもの。AR紹介図の再生成は上記のBlenderコマンドの出力ファイル名の後に `--ar` を加え、`public/images/ar/heigawa-alignment.webp` にWebPを書き出す。
+
+**検証（2026-12-11 JST）**　Node 22の `npm run check` で型エラー0、`npm test` で96件成功。Playwrightの施設ガイド6件では、320px幅のリンク、図の読込、現地ARと紹介ページの往復、実モデルの全幅変更・半回転・横向きでの施設選択を確認。テスト内のMatterport応答は模擬HTML。端末エミュレーションでのタッチドラッグとiOS実機での現地位置合わせは別の検証であり、今回の現地実測は未実施。

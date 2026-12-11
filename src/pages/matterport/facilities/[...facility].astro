@@ -53,7 +53,7 @@ const guide = withBase('/matterport/facilities/');
       <div class="actions">
         <button id="stop" type="button" hidden>見学を閉じる</button>
         <a id="external" href={url ?? undefined} hidden={!url} target="_blank" rel="noopener noreferrer">Matterportで開く ↗</a>
-        <a href={withBase('/viewer/')}>水門全体を3Dモデルで見る</a>
+        <a href={withBase('/viewer/')}>3Dを回して施設の位置を見る</a>
         {facility.slug && <a href={guide + '#facility-map'}>図から別の施設を選ぶ</a>}
       </div>
       <details id="preview" hidden open={!url}>

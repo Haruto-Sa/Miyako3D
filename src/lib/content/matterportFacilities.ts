@@ -1,3 +1,5 @@
+import pins from './heigawaGuidePins.json';
+
 /** Public Showcase links or deep links to a specific viewpoint. Use null until a scan is available. */
 export const facilities = [
   {
@@ -23,16 +25,23 @@ export const facilities = [
     name: '開閉操作室',
     description: '水門の扉の開閉を担う部屋です。室内の様子を360度見学できます。',
     url: 'https://my.matterport.com/show/?m=vYNCrjgmwy7',
-    pin: { x: 77.19, y: 23.91, below: false },
+    pin: pins['operating-room'],
   },
   {
     slug: 'engine-room',
     name: '操作室・エンジンルーム',
     description: '操作室とエンジンルームの内部を撮影したツアーです。視点を移しながら空間のつながりを見てみましょう。',
     url: 'https://my.matterport.com/show/?m=V6LDQn5Vb5J',
-    pin: { x: 85.63, y: 49.17, below: true },
+    pin: pins['engine-room'],
   },
 ];
+
+export const facilityTours = facilities.flatMap(({ name, pin, url }) => {
+  if (!pin || !url) return [];
+  const tour = new URL(url);
+  tour.searchParams.set('play', '1');
+  return [{ name, pin, href: tour.href }];
+});
 
 export function showcaseUrl(value: string): string | null {
   let url: URL;

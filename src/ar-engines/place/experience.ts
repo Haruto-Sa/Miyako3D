@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js';
 import { loadModel } from '../../lib/loaders/loadModel';
 import guideAnnex from '../../lib/model/heigawaGuideAnnex.json';
+import { createFacilityLabels } from './facilityLabels';
 import { loadLocationConfig } from '../../lib/config/locationConfig';
 import { withBase } from '../../lib/paths';
 import { mountOnboarding } from '../../../public/shared/onboarding.js';
@@ -23,6 +24,7 @@ export async function mountPlacementExperience(root: HTMLElement) {
   const quicklook = element<HTMLAnchorElement>('quicklook');
   const prepareQuicklook = element<HTMLButtonElement>('prepare-quicklook');
   const viewerOnly = root.dataset.viewer === 'true';
+  const display = viewerOnly ? element('viewport') : root;
   const say = (message: string) => { if (status.textContent !== message) status.textContent = message; };
   let renderer: THREE.WebGLRenderer | undefined;
   let session: XRSession | undefined;
@@ -73,8 +75,16 @@ export async function mountPlacementExperience(root: HTMLElement) {
   }
   function resize() {
     invalidate();
-    renderer?.setSize(root.clientWidth, root.clientHeight);
-    if (camera) { camera.aspect = root.clientWidth / root.clientHeight; camera.updateProjectionMatrix(); }
+    const w = Math.max(1, display.clientWidth), h = Math.max(1, display.clientHeight);
+    renderer?.setSize(w, h);
+    if (camera) {
+      if (viewerOnly && controls) {
+        const factor = Math.min(camera.aspect, 2) / Math.min(w / h, 2);
+        camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);
+      }
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
   }
   // A BFCache page retains its DOM: suspend instead of destroying its canvas.
   window.addEventListener('pagehide', event => {
@@ -127,6 +137,7 @@ export async function mountPlacementExperience(root: HTMLElement) {
     placement.add(model);
     camera = new THREE.PerspectiveCamera(50, root.clientWidth / root.clientHeight, 0.01, 1000);
     const viewCamera = camera;
+    const updateLabels = viewerOnly ? createFacilityLabels(root, loaded.root, viewCamera) : undefined;
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     // Three r175 restarts its window RAF on XR sessionend, even with no callback.
     // Registered after the renderer's own listener, this keeps the demand loop sole owner.
@@ -162,8 +173,17 @@ export async function mountPlacementExperience(root: HTMLElement) {
       placement.position.set(0, 0, 0);
       placement.quaternion.identity();
       const h = height * model.scale.x;
-      viewCamera.position.set(0.3, Math.max(h, 0.2), 0.4);
       controls!.target.set(0, h / 2, 0);
+      if (viewerOnly) {
+        const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
+        controls!.target.copy(sphere.center);
+        // Start on the same side as the static diagram, with room for both callouts.
+        const distance = 1.2 * sphere.radius / (Math.tan(THREE.MathUtils.degToRad(viewCamera.fov / 2)) * Math.min(viewCamera.aspect, 2));
+        viewCamera.position.set(1, .5, .42).applyQuaternion(loaded.root.quaternion).normalize()
+          .multiplyScalar(distance).add(controls!.target);
+      } else {
+        viewCamera.position.set(0.3, Math.max(h, 0.2), 0.4);
+      }
       controls!.enabled = true;
       controls!.update();
       scene.background = new THREE.Color(0x102535);
@@ -369,6 +389,7 @@ export async function mountPlacementExperience(root: HTMLElement) {
         controls!.dampingFactor = 1 - Math.pow(1 - 0.05, (delta || 1 / 60) * 60);
         const moving = controls!.update();
         renderFrame(Math.min(delta, 0.1));
+        updateLabels?.();
         return moving || (!!mixer && mixer.timeScale !== 0 && actions.some(action => action.isRunning()));
       },
     );
@@ -376,6 +397,11 @@ export async function mountPlacementExperience(root: HTMLElement) {
     lifecycleObserver.observe(root, { attributes: true, attributeFilter: ['data-mode'] });
     lifecycleObserver.observe(element('placement-guide'), { attributes: true, attributeFilter: ['open'] });
     window.addEventListener('resize', resize, { signal: listeners.signal });
+    if (viewerOnly) {
+      const observer = new ResizeObserver(resize);
+      observer.observe(display);
+      cleanups.push(() => observer.disconnect());
+    }
     invalidate();
   } catch (error) {
     say(`水門を表示できませんでした。${error instanceof Error ? error.message : 'ページを再読み込みしてください。'}`);

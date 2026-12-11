@@ -1,13 +1,6 @@
 ---
-import { facilities } from '../lib/content/matterportFacilities';
+import { facilityTours } from '../lib/content/matterportFacilities';
 import { withBase } from '../lib/paths';
-
-const stops = facilities.flatMap(({ name, pin, url }) => {
-  if (!pin || !url) return [];
-  const tour = new URL(url);
-  tour.searchParams.set('play', '1');
-  return [{ name, pin, href: tour.href }];
-});
 ---
 
 <figure id="facility-map" aria-label="閉伊川水門の施設案内図">
@@ -15,7 +8,7 @@ const stops = facilities.flatMap(({ name, pin, url }) => {
     <div class="drawing">
       <img src={withBase('/images/matterport/heigawa-guide.webp')} width="1440" height="540"
         alt="閉伊川水門を斜め上から見た図。右端の塔が開閉操作室で、その右隣の低い建屋が操作室・エンジンルーム。" />
-      {stops.map(({ name, pin, href }) => (
+      {facilityTours.map(({ name, pin, href }) => (
         <a class:list={['pin', { below: pin.below }]} href={href} style={`left:${pin.x}%;top:${pin.y}%`}>
           <span class="label">{name}</span>
         </a>
