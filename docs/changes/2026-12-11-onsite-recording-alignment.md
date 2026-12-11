@@ -23,4 +23,6 @@
 
 `DEPLOY_TARGET=gh-pages npm run build` と `node scripts/verify-production-assets.mjs` による配信成果物の検査も成功した。
 
+配信済みHTTPSプレビューでも、iPhone 13画面サイズのWebKitで合成映像と模擬GPS・姿勢を入力し、間隔変更、半透明表示、扉操作、再調整・再確定を確認した。[最初のCI](https://github.com/Haruto-Sa/Miyako3D/actions/runs/48749623165)は宮古の追加操作を通過後、既存の旋回試験で全体90秒の上限に達した。宮古の試験だけに150秒を割り当て、座標の許容誤差と測位・回転の判定を維持した。
+
 録画から今回の修正後の端末精度は測定できない。実機でのレンズ切替、別視点での実物とのずれ、長時間のドリフトは現地確認が必要。

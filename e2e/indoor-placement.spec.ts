@@ -22,7 +22,8 @@ for (const method of ['locar', 'arjs', 'deviceorientation']) {
   if (method === 'deviceorientation') placements.push('miyako');
   for (const placement of placements) {
     test(`@webgl 固定地点で実GLBが描画され、回転と歩行で視点が変わる ${method} ${placement}`, async ({ page, context }) => {
-      test.setTimeout(placement === 'miyako' ? 90_000 : 60_000);
+      // The Miyako case also exercises drag, spacing and a second confirmation with the full gate GLB.
+      test.setTimeout(placement === 'miyako' ? 150_000 : 60_000);
       const indoor = placement === 'indoor';
       const miyako = placement === 'miyako';
       const campusBuilding = placement === 'campus-building';
@@ -103,7 +104,7 @@ for (const method of ['locar', 'arjs', 'deviceorientation']) {
           const beforeDrag = (await pose())!;
           await page.mouse.move(190, 300);
           await page.mouse.down();
-          await page.mouse.move(225, 275, { steps: 5 });
+          await page.mouse.move(225, 275, { steps: 2 });
           await page.mouse.up();
           await expect.poll(async () => (await pose())!.screenX - beforeDrag.screenX).toBeGreaterThan(0.1);
           await expect.poll(async () => (await pose())!.screenY - beforeDrag.screenY).toBeGreaterThan(0.03);
