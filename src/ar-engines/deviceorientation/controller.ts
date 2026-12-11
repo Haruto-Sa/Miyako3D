@@ -1,18 +1,15 @@
 /**
  * controller.ts (Pattern C) — main.ts をエンジン呼び出し + UI状態更新の
  * 「コントローラ」層として再構成したもの。3段位置合わせ(GPS粗配置 → シルエット
- * 合わせ → ローカル追従)のAR計算ロジック自体(座標変換・ヘディング補正・
- * リグ追従の幾何計算)は一切変更していない。ここでは「エンジンのコールバックを
- * 受けて arState(Svelte store)を更新する」ことと「Svelteコンポーネントからの
- * 操作(ボタン・ドラッグ)をエンジンへ橋渡しする」ことだけを行う。DOM操作は
- * 一切しない(Svelteコンポーネント側の責務)。
+ * 合わせ → ローカル追従)の遷移とユーザー操作を扱う。
  *
  * ステートマシン:
  *   intro → (権限取得) → gps-acquiring → coarse → aligning → anchored
  *                                                    ↑           │合わせ直す
  *                                                    └───────────┘
  *
- * ステージ2(aligning)はカメラヨー追従リグ方式:
+ * 宮古では粗配置のアンカーを保ったまま手動補正する。以下の追従リグは比較実験用。
+ * 比較実験のステージ2(aligning)はカメラヨー追従リグ方式:
  * ワールド固定のままだと実物とシルエットが画面上で一緒に動き、ユーザーが
  * 差を詰められないため、シルエットを毎フレーム カメラ位置+カメラヨーに
  * 追従させて画面中央に固定する(ピッチ/ロールはワールド固定のまま)。
@@ -32,6 +29,7 @@ import { loadModel } from '../../lib/loaders/loadModel';
 import { withBase } from '../../lib/paths';
 import { createSilhouette } from '../../lib/ar/silhouette';
 import { bearingFromQuaternion, bearingToThreeYawRad, computeHeadingCorrection } from '../../lib/alignment/heading';
+import { onsiteDrag } from '../../lib/alignment/onsiteAlignment';
 import { AlignmentMetrics } from '../../lib/debug/metrics';
 import { copyTextToClipboard } from '../../lib/debug/overlay';
 import { arState, type Stage } from './state';
@@ -61,7 +59,7 @@ let indoor = false;
 let cameraReady = false;
 
 let coarseAnchor: THREE.Group | null = null;
-let silhouette: THREE.Object3D | null = null;
+let silhouette: ReturnType<typeof createSilhouette> | null = null;
 
 let rig: THREE.Group | null = null;
 let rigHolder: THREE.Group | null = null;
@@ -195,7 +193,7 @@ function startLocationScene(config: LocationConfig, initialFix?: GeolocationPosi
     const stage = get(arState).stage;
     if (stage === 'gps-acquiring') maybeEnterCoarse();
     if (stage === 'coarse') updateCoarseHud();
-    if (stage === 'aligning') updateRigParams();
+    if (!onsite && stage === 'aligning') updateRigParams();
   });
 
   s.onOrientationStatus((status) => {
@@ -245,7 +243,7 @@ function enterCoarse(): void {
   if (!scene || !target || !template) return;
 
   if (!coarseAnchor) {
-    const sil = silhouette ??= createSilhouette(template);
+    const sil = (silhouette ??= createSilhouette(template)).root;
     applyModelTransform(sil, template, { scale: modelScale, rotationDeg: target.yawDeg, heightOffset: 0 });
     const anchor = new THREE.Group();
     anchor.add(sil);
@@ -284,7 +282,7 @@ function enterAligning(): void {
 
   const newRig = new THREE.Group();
   const holder = new THREE.Group();
-  const sil = silhouette ??= createSilhouette(template);
+  const sil = (silhouette ??= createSilhouette(template)).root;
   newRig.add(holder);
   holder.add(sil);
   scene.addSceneObject(newRig);
@@ -346,9 +344,34 @@ export function adjustHeight(dyPixels: number): void {
   setDebugRow('高さ補正', `${dyAdjustMeters.toFixed(1)}m`);
 }
 
-/** AlignTouchLayer.svelte から呼ばれる(ドラッグを伴わないタップ確定)。 */
+/** Adjust heading and local height without moving the gate's geographic anchor. */
+export function dragOnsiteOutline(from: { x: number; y: number }, to: { x: number; y: number }): void {
+  if (!onsite || !scene || !coarseAnchor || !silhouette || get(arState).stage !== 'aligning') return;
+  const eye = scene.getCameraWorldPosition(tmpVec);
+  const range = Math.hypot(coarseAnchor.position.x - eye.x, coarseAnchor.position.z - eye.z);
+  const delta = onsiteDrag(from, to, window.innerWidth, window.innerHeight, scene.verticalFov,
+    scene.getCameraQuaternion(tmpQuat), range);
+  if (!delta) return;
+  scene.setYawCorrectionDeg(normalizeDeg180(scene.getYawCorrectionDeg() + delta.headingCorrection));
+  silhouette.root.position.y += delta.heightMeters;
+}
+
+export function setOnsiteSpacing(percent: number): void {
+  if (!onsite || !scene || get(arState).stage !== 'aligning') return;
+  scene.setOnsiteSpacing(percent);
+}
+
 export function confirmTap(): void {
-  if (get(arState).stage === 'aligning') confirmAlignment();
+  const state = get(arState);
+  if (state.stage !== 'aligning') return;
+  if (onsite) {
+    if (!silhouette || !template || state.gpsAccuracy === null || state.gpsAccuracy > state.gpsAccuracyLimit) return;
+    silhouette.showOutline(false);
+    if (!mixer) prepareAnimations(silhouette.root);
+    enterAnchored();
+  } else {
+    confirmAlignment();
+  }
 }
 
 // --- 確定 → ステージ3 ---
@@ -408,15 +431,7 @@ function startSensorTracking(correctionDeg: number | null): void {
   applyModelTransform(inst, template, { scale: modelScale, rotationDeg: target.yawDeg, heightOffset: 0 });
   prepareModelInstance(inst);
 
-  if (template.animations.length) {
-    mixer = new THREE.AnimationMixer(inst);
-    actions = template.animations.map((clip) => {
-      const action = mixer!.clipAction(clip);
-      action.setLoop(THREE.LoopOnce, 1);
-      action.clampWhenFinished = true;
-      return action;
-    });
-  }
+  prepareAnimations(inst);
 
   const anchor = new THREE.Group();
   anchor.add(inst);
@@ -426,10 +441,22 @@ function startSensorTracking(correctionDeg: number | null): void {
   enterAnchored();
 }
 
+function prepareAnimations(inst: THREE.Object3D): void {
+  if (template?.animations.length) {
+    mixer = new THREE.AnimationMixer(inst);
+    actions = template.animations.map((clip) => {
+      const action = mixer!.clipAction(clip);
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      return action;
+    });
+  }
+}
+
 function enterAnchored(): void {
   const hasAnim = actions.length > 0;
-  arState.update((s) => ({ ...s, hasAnim, animOpen: false }));
-  if (onsite || !get(arState).debugEnabled) {
+  arState.update((s) => ({ ...s, hasAnim }));
+  if (!onsite && !get(arState).debugEnabled) {
     arState.update((s) => ({ ...s, trackingBannerVisible: true }));
     setTimeout(() => arState.update((s) => ({ ...s, trackingBannerVisible: false })), 6000);
   }
@@ -488,7 +515,17 @@ export function getExperimentScene(): LocationScene | null {
 }
 
 export function handleStartAlign(): void {
-  if (get(arState).stage === 'coarse') enterAligning();
+  if (get(arState).stage !== 'coarse') return;
+  if (!onsite) return enterAligning();
+  if (!scene || !lastGps || !target) return;
+  const { correctionDeg } = computeHeadingCorrection({
+    cameraQuaternion: scene.getCameraQuaternion(), userLat: lastGps.latitude, userLon: lastGps.longitude,
+    targetLat: target.latitude!, targetLon: target.longitude!,
+  });
+  scene.setYawCorrectionDeg(correctionDeg);
+  scene.useRelativeOrientation(true);
+  scene.setOnsiteSpacing(100);
+  transition('aligning');
 }
 
 export function handleAnimToggle(): void {
@@ -498,7 +535,12 @@ export function handleAnimToggle(): void {
 }
 
 export function handleRealign(): void {
-  if (!scene) return;
+  if (!scene || get(arState).stage !== 'anchored') return;
+  if (onsite) {
+    silhouette?.showOutline(true);
+    transition('aligning');
+    return;
+  }
   removeAnchoredObject();
   scene.setYawCorrectionDeg(0);
   scene.useRelativeOrientation(false);
