@@ -53,7 +53,7 @@ export const experiences: Experience[] = [
   {
     image: '/images/menu/matterport.jpg',
     title: '点群3D空間(Matterport)',
-    description: '現地の点群スキャンを、埋め込みビューでそのまま歩き回れます。',
+    description: '閉伊川水門の案内図から施設を選び、開閉操作室やエンジンルームを見学できます。',
     category: '点群・映像',
     status: 'active',
     href: '/matterport/',

@@ -1,0 +1,4 @@
+{
+  "operating-room": { "model": [-9, 31.5, -82], "x": 77.19, "y": 23.91, "below": false },
+  "engine-room": { "model": [13.5, 14.5, -94], "x": 85.63, "y": 49.17, "below": true }
+}
