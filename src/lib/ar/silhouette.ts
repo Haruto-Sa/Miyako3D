@@ -14,7 +14,7 @@ export type SilhouetteOptions = {
   ghostOpacity?: number;
 };
 
-export function createSilhouette(template: LoadedModel, options: SilhouetteOptions = {}): THREE.Object3D {
+export function createSilhouette(template: LoadedModel, options: SilhouetteOptions = {}) {
   const color = options.color ?? 0x4e9bff;
   const edgeThresholdDeg = options.edgeThresholdDeg ?? 30;
 
@@ -37,7 +37,8 @@ export function createSilhouette(template: LoadedModel, options: SilhouetteOptio
     if (child instanceof THREE.Mesh) meshes.push(child);
   });
 
-  for (const mesh of meshes) {
+  const parts = meshes.map(mesh => {
+    const material = mesh.material;
     mesh.material = ghostMaterial;
     mesh.castShadow = false;
     mesh.receiveShadow = false;
@@ -50,7 +51,16 @@ export function createSilhouette(template: LoadedModel, options: SilhouetteOptio
     edges.frustumCulled = false;
     // メッシュの子に付けることでメッシュ自身のローカル変換を継承する
     mesh.add(edges);
-  }
+    return { mesh, edges, material };
+  });
 
-  return root;
+  return {
+    root,
+    showOutline(visible: boolean) {
+      for (const { mesh, edges, material } of parts) {
+        mesh.material = visible ? ghostMaterial : material;
+        edges.visible = visible;
+      }
+    },
+  };
 }

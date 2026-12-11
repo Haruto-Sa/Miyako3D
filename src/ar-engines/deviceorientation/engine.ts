@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { DeviceOrientationControls, LocAR } from 'locar';
 import { calcDistanceMeters, siteProjection } from '../../lib/geo/geodesy';
 import { yawCorrectionQuaternion } from '../../lib/alignment/heading';
+import { coveredVideoSpan } from '../../lib/alignment/onsiteAlignment';
 import { RelativeOrientationControls } from '../../lib/ar/RelativeOrientationControls';
 
 const DEFAULT_VIDEO_ELEMENT_ID = 'locar-video-feed';
@@ -64,6 +65,8 @@ export class LocationScene {
   private originReady = false;
   private isDisposed = false;
   private previewCovered = false;
+  private onsiteFocalRatio: number | null = null;
+  private onsiteSpacing = 1;
   private readonly handleResize = () => this.onResize();
   private readonly handleBeforeUnload = () => this.dispose();
   private readonly gpsMinDistance: number;
@@ -76,7 +79,7 @@ export class LocationScene {
   private lastInjectedGps: GpsSample | null = null;
   private smoothedElevation: number | null = null;
 
-  // ヨー補正(シルエット合わせの確定値)。orientation 更新の「後」に premultiply する。
+  // 方位補正はセンサーの生姿勢を更新した後に一度だけ適用する。
   // iOS では locar の DeviceOrientationControls が毎フレーム compass でヨーを
   // 上書きするため、補正はフレーム毎の後段適用でしか成立しない。
   private yawCorrectionDeg = 0;
@@ -122,6 +125,7 @@ export class LocationScene {
     this.scene.add(dir);
 
     this.videoElement = this.setupVideoElement(options.videoElementId);
+    this.videoElement?.addEventListener('resize', this.updateOnsiteProjection);
 
     const mountTarget = document.body || document.documentElement;
     if (mountTarget) {
@@ -130,8 +134,6 @@ export class LocationScene {
     const canvas = this.renderer.domElement;
     canvas.style.position = 'fixed';
     canvas.style.inset = '0';
-    canvas.style.width = '100vw';
-    canvas.style.height = '100vh';
     canvas.style.zIndex = '0';
     canvas.style.display = 'block';
     canvas.style.backgroundColor = 'transparent';
@@ -372,8 +374,8 @@ export class LocationScene {
       element.setAttribute('aria-hidden', 'true');
       element.style.position = 'fixed';
       element.style.inset = '0';
-      element.style.width = '100vw';
-      element.style.height = '100vh';
+      element.style.width = this.renderer.domElement.style.width;
+      element.style.height = this.renderer.domElement.style.height;
       element.style.objectFit = 'cover';
       element.style.zIndex = '-1';
       element.style.pointerEvents = 'none';
@@ -396,8 +398,8 @@ export class LocationScene {
 
   private animate = () => {
     this.animationFrameId = window.requestAnimationFrame(this.animate);
+    this.camera.quaternion.copy(this.lastRawQuaternion);
     if (this.useRelativeHeading) {
-      // ステージ3: コンパス非依存追従(オフセットは alignTo で引き継ぎ済み)
       if (this.relativeControls.update(this.camera.quaternion)) {
         this.lastRawQuaternion.copy(this.camera.quaternion);
       }
@@ -410,10 +412,8 @@ export class LocationScene {
         this.deviceControls.update();
       }
       this.lastRawQuaternion.copy(this.camera.quaternion);
-      if (this.yawCorrectionQuat) {
-        this.camera.quaternion.premultiply(this.yawCorrectionQuat);
-      }
     }
+    if (this.yawCorrectionQuat) this.camera.quaternion.premultiply(this.yawCorrectionQuat);
     const delta = this.renderClock.getDelta();
     for (const cb of this.beforeRenderCallbacks) {
       try { cb(delta); } catch (e) { console.warn('[LocationScene] before-render callback error', e); }
@@ -504,6 +504,26 @@ export class LocationScene {
     this.camera.updateProjectionMatrix();
   }
 
+  // Keep the display adjustment relative to the covered video, including after a screen rotation.
+  setOnsiteSpacing(percent: number): void {
+    const video = this.videoElement;
+    if (!video?.videoWidth || !video.videoHeight) return;
+    if (this.onsiteFocalRatio === null) {
+      const focalPx = window.innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(this.verticalFov / 2)));
+      this.onsiteFocalRatio = focalPx / coveredVideoSpan(window.innerWidth, window.innerHeight, video.videoWidth, video.videoHeight);
+    }
+    this.onsiteSpacing = percent / 100;
+    this.updateOnsiteProjection();
+  }
+
+  private readonly updateOnsiteProjection = (): void => {
+    const video = this.videoElement;
+    if (this.onsiteFocalRatio === null || !video?.videoWidth || !video.videoHeight) return;
+    const span = coveredVideoSpan(window.innerWidth, window.innerHeight, video.videoWidth, video.videoHeight);
+    const focalPx = this.onsiteFocalRatio * span * this.onsiteSpacing;
+    this.setVerticalFov(THREE.MathUtils.radToDeg(2 * Math.atan(window.innerHeight / (2 * focalPx))));
+  };
+
   setPreviewCovered(covered: boolean): void { this.previewCovered = covered; }
 
   get cameraFeed(): HTMLVideoElement | null { return this.videoElement; }
@@ -526,7 +546,7 @@ export class LocationScene {
   /** ヨー補正込みの現在カメラ姿勢(コピー)を返す。 */
   getCameraQuaternion(out: THREE.Quaternion = new THREE.Quaternion()): THREE.Quaternion {
     out.copy(this.lastRawQuaternion);
-    if (!this.useRelativeHeading && this.yawCorrectionQuat) {
+    if (this.yawCorrectionQuat) {
       out.premultiply(this.yawCorrectionQuat);
     }
     return out;
@@ -552,16 +572,13 @@ export class LocationScene {
 
   /**
    * コンパス非依存追従(RelativeOrientationControls)への切り替え。
-   * 有効化時は現在の補正込み姿勢へ alignTo して視界の連続性を保ち、
-   * ヨー補正は relative 側のオフセットへ引き継ぐ。
-   * setYawCorrectionDeg() を呼んだ後に有効化すること。
+   * 現在の未補正の方位を引き継ぐ。手動補正は両センサーで同じ描画段階に適用する。
    */
   useRelativeOrientation(enabled: boolean): void {
     const useRelative = enabled && this.relativeControls.hasSample;
     if (useRelative === this.useRelativeHeading) return;
     if (useRelative) {
-      this.relativeControls.alignTo(this.getCameraQuaternion());
-      this.yawCorrectionQuat = null;
+      this.relativeControls.alignTo(this.lastRawQuaternion);
       this.deviceControls?.disconnect();
     } else {
       this.deviceControls?.connect();
@@ -611,6 +628,11 @@ export class LocationScene {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    if (this.videoElement) {
+      this.videoElement.style.width = this.renderer.domElement.style.width;
+      this.videoElement.style.height = this.renderer.domElement.style.height;
+    }
+    this.updateOnsiteProjection();
   }
 
   dispose(): void {
@@ -631,6 +653,7 @@ export class LocationScene {
       this.geolocationWatchId = null;
     }
 
+    this.videoElement?.removeEventListener('resize', this.updateOnsiteProjection);
     this.relativeControls.disconnect();
 
     try {

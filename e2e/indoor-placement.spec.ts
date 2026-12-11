@@ -22,7 +22,8 @@ for (const method of ['locar', 'arjs', 'deviceorientation']) {
   if (method === 'deviceorientation') placements.push('miyako');
   for (const placement of placements) {
     test(`@webgl 固定地点で実GLBが描画され、回転と歩行で視点が変わる ${method} ${placement}`, async ({ page, context }) => {
-      test.setTimeout(placement === 'miyako' ? 90_000 : 60_000);
+      // The Miyako case also exercises drag, spacing and a second confirmation with the full gate GLB.
+      test.setTimeout(placement === 'miyako' ? 150_000 : 60_000);
       const indoor = placement === 'indoor';
       const miyako = placement === 'miyako';
       const campusBuilding = placement === 'campus-building';
@@ -80,6 +81,8 @@ for (const method of ['locar', 'arjs', 'deviceorientation']) {
         await page.getByText('この地点に閉伊川水門のモデルを配置').click();
         await page.locator(`details a[href*="/${method}/"]`).click();
       }
+      const pose = () => page.evaluate(() => window.indoorTestPose);
+      let aligned: Observation | undefined;
       await page.getByRole('button', { name: /ARを開始|開始する/ }).click();
       if (!indoor && method === 'deviceorientation') {
         if (miyako) {
@@ -97,6 +100,19 @@ for (const method of ['locar', 'arjs', 'deviceorientation']) {
           await expect(page.getByRole('button', { name: '合わせ直す' })).toHaveCount(0);
           await context.setGeolocation({ latitude, longitude, accuracy: 0.5 });
           await expect(confirm).toBeEnabled();
+          await expect.poll(async () => (await pose())?.draws ?? 0).toBeGreaterThan(1);
+          const beforeDrag = (await pose())!;
+          await page.mouse.move(190, 300);
+          await page.mouse.down();
+          await page.mouse.move(225, 275, { steps: 2 });
+          await page.mouse.up();
+          await expect.poll(async () => (await pose())!.screenX - beforeDrag.screenX).toBeGreaterThan(0.1);
+          await expect.poll(async () => (await pose())!.screenY - beforeDrag.screenY).toBeGreaterThan(0.03);
+          const spacing = page.getByRole('slider', { name: '輪郭の柱の間隔' });
+          const beforeSpacing = (await pose())!;
+          await spacing.fill('125');
+          await expect.poll(async () => (await pose())!.screenX / beforeSpacing.screenX).toBeCloseTo(1.25, 2);
+          aligned = (await pose())!;
         }
         if (campusBuilding || miyako) await page.evaluate(() => {
           // The next relative sensor sample after confirmation represents a new heading.
@@ -107,7 +123,22 @@ for (const method of ['locar', 'arjs', 'deviceorientation']) {
         else await page.locator('#align-touch-layer').tap();
         await expect(page.getByRole('button', { name: '合わせ直す' })).toBeVisible();
       }
-      const pose = () => page.evaluate(() => window.indoorTestPose);
+      if (miyako && aligned) {
+        const canvas = page.locator('body > canvas');
+        await expect(canvas).toHaveCSS('opacity', '0.55');
+        expect((await pose())!.screenX).toBeCloseTo(aligned.screenX, 5);
+        expect((await pose())!.screenY).toBeCloseTo(aligned.screenY, 5);
+        await page.getByRole('button', { name: 'モデルを濃くする' }).click();
+        await expect(canvas).toHaveCSS('opacity', '1');
+        await page.getByRole('button', { name: '合わせ直す' }).click();
+        await expect(page.getByRole('slider', { name: '輪郭の柱の間隔' })).toHaveValue('125');
+        expect((await pose())!.screenX).toBeCloseTo(aligned.screenX, 5);
+        expect((await pose())!.screenY).toBeCloseTo(aligned.screenY, 5);
+        const beforePan = (await pose())!;
+        await page.evaluate(() => { window.indoorTestAlpha += 5; window.indoorTestHoldSensor = false; });
+        await expect.poll(async () => (await pose())!.screenX - beforePan.screenX).toBeGreaterThan(0.25);
+        await page.getByRole('button', { name: 'この位置で確定' }).click();
+      }
       // Location and orientation may settle after the first mesh draw.
       await expect.poll(async () => {
         const p = await pose();
