@@ -16,7 +16,7 @@
 - Playwrightで新規2件が両ベースパスで成功。施設切り替え、見学の開始・終了、視点付きURLのタブ内保存、解除、未登録施設と不正URLの表示を確認した。ルート配信では既存スキャンビューアの3件も成功。外部応答は試験用のHTMLを使った。
 - 別にChromiumで既存の公開ツアーを実際に読み込み、HTTP 200と「Miyako - Matterport 3D Showcase」を確認。PC幅1100 pxとスマホ幅390 pxで表示を確認した。施設別の撮影内容と実機での見学は今後の確認項目。
 
-## 12月11日　水門の図から室内を見学する
+## 12月11日　水門の図から室内を見学する（初版）
 
 `/matterport/` と `/matterport/facilities/` の図上で、施設名または丸いピンを押すと同じタブで見学が始まる。ブラウザの「戻る」で次の施設を選べる。案内図は水門ビューアと同じ[水門モデル](../../public/models/suimon-kousin.glb)をBlenderで斜め上から正投影した静止画（1440 × 540、WebP、23,740バイト）。図を見る段階ではGLBやMatterportを読み込まない。
 
@@ -34,3 +34,22 @@
 - Node 22で `npm run check` の型エラー0、`npm test` の単体テスト96件成功。
 - `DEPLOY_TARGET=gh-pages` と `cloudflare` で `npm run build`、`node scripts/verify-production-assets.mjs dist`、`scripts/assert-no-lab.sh` を実行。
 - `npm run test:e2e -- e2e/matterport-facilities.spec.ts` で両配信パスの図の読込・施設名のクリック・戻る操作・幅320pxのWebKitのピンタップを検証。Cloudflare用では既存の `e2e/scan-viewer.spec.ts` も対象。外部応答には試験用HTMLを使用。実機での室内移動と、撮影位置の現地照合は未検証。
+
+## 12月11日午後　提供スケッチに合わせて修正
+
+案内図と同じ向きに見て、右端の塔を「開閉操作室」、その右隣に描かれた建屋を「操作室・エンジンルーム」とした。上側のラベルは塔の屋上、下側のラベルは新しい建屋の壁を指す。それぞれのリンク先は上表の公開スキャンを使用する。根拠は12月11日に提供された手描きのスケッチ。建屋の外形と寸法は説明用で、現地の実測値は未登録。
+
+回転できる `/viewer/` と案内図の描画には、共通の[建屋形状](../../src/lib/model/heigawaGuideAnnex.json)を使う。水門は既存のGLB、隣接建屋は基壇・外壁・屋根の3部材で表示する。現地ARの位置基準には既存の水門GLBを使う。
+
+案内図を再生成する場合はリポジトリのルートで以下を実行する。スクリプトが出力する投影位置を[施設一覧](../../src/lib/content/matterportFacilities.ts)の `pin` に反映する。
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python scripts/render-matterport-guide.py -- /tmp/heigawa-guide.png
+cwebp -quiet -q 85 /tmp/heigawa-guide.png -o public/images/matterport/heigawa-guide.webp
+```
+
+**修正後の検証（2026-12-11 JST）**
+
+- Node 22の `npm run check` は型エラー0、`npm test` は96件成功。
+- `npm run test:e2e -- e2e/matterport-facilities.spec.ts` で、2施設のリンクと案内図上の位置、320px幅でのタップをPages・Cloudflareの両パスで確認。各4件成功。
+- `npm run test:e2e -- e2e/viewer-webgl.spec.ts` の実モデルを使う8件が成功。別途、Chromiumで3Dビューアを回転させて新しい建屋が水門の端に表示されることを目視確認。寸法と外観の現地照合は未実施。

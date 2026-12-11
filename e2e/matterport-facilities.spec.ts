@@ -43,11 +43,21 @@ test('スマートフォン幅でも図上のピンを直接タップできる @
     await page.goto(deployPrefix + '/matterport/');
     const figure = page.getByRole('figure');
     const pin = figure.getByRole('link', { name: room.name });
+    const drawing = (await figure.getByRole('img').boundingBox())!;
+    const target = (await pin.boundingBox())!;
+    const isTower = room.slug === 'operating-room';
+    // Compare the visible dot to the roof or annex face in the reference diagram.
+    const x = (target.x + target.width / 2 - drawing.x) / drawing.width;
+    const y = (target.y + (isTower ? target.height : 0) - drawing.y) / drawing.height;
+    expect(x).toBeGreaterThan(isTower ? .74 : .82);
+    expect(x).toBeLessThan(isTower ? .80 : .89);
+    expect(y).toBeGreaterThan(isTower ? .18 : .40);
+    expect(y).toBeLessThan(isTower ? .30 : .57);
     const box = await pin.locator('span').boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(320);
     expect(box!.height).toBeGreaterThanOrEqual(44);
-    await pin.tap({ position: { x: 22, y: 22 } });
+    await pin.tap({ position: { x: target.width / 2, y: isTower ? target.height - 1 : 1 } });
     await expect(page).toHaveURL('https://my.matterport.com/show/?m=' + room.model + '&play=1');
   }
 });

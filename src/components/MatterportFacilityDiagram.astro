@@ -14,39 +14,43 @@ const stops = facilities.flatMap(({ name, pin, url }) => {
   <div class="board">
     <div class="drawing">
       <img src={withBase('/images/matterport/heigawa-guide.webp')} width="1440" height="540"
-        alt="閉伊川水門の3Dモデルを斜め上から見た図。川を横切る扉の上に建屋が並ぶ。" />
+        alt="閉伊川水門を斜め上から見た図。右端の塔が開閉操作室で、その右隣の低い建屋が操作室・エンジンルーム。" />
       {stops.map(({ name, pin, href }) => (
-        <a class="pin" href={href} style={`left:${pin.x}%;top:${pin.y}%`}>
+        <a class:list={['pin', { below: pin.below }]} href={href} style={`left:${pin.x}%;top:${pin.y}%`}>
           <span class="label">{name}</span>
         </a>
       ))}
     </div>
   </div>
-  <figcaption>ピンは仮位置です。撮影した建屋との対応は確認中です。</figcaption>
+  <figcaption>建屋の形と大きさは、提供されたスケッチをもとにした概略です。</figcaption>
 </figure>
 
 <style>
   figure { margin: 0; }
-  .board { padding: clamp(54px, 6vw, 74px) 0 8px; border: 1px solid #b7cdd3; border-radius: 14px; background: linear-gradient(155deg, #f7faf6, #d5e7ec); }
+  .board { padding: clamp(54px, 6vw, 74px) 0 26px; border: 1px solid #b7cdd3; border-radius: 14px; background: linear-gradient(155deg, #f7faf6, #d5e7ec); }
   .drawing { position: relative; }
   img { display: block; width: 100%; height: auto; }
   .pin {
     --stem: clamp(24px, 4vw, 48px);
-    position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%);
-    display: grid; place-items: center; color: white; text-decoration: none;
+    position: absolute; width: 44px; height: 44px; transform: translate(-50%, -100%);
+    color: white; text-decoration: none;
   }
-  .pin::before { content: ''; position: absolute; width: 2px; height: var(--stem); bottom: 50%; background: #16465b; }
-  .pin::after { content: ''; width: 12px; height: 12px; border: 3px solid white; border-radius: 50%; background: #16465b; box-shadow: 0 0 0 2px #16465b; }
+  .pin::before, .pin::after { content: ''; position: absolute; left: 50%; bottom: 0; }
+  .pin::before { width: 2px; height: var(--stem); transform: translateX(-50%); background: #16465b; }
+  .pin::after { width: 12px; height: 12px; transform: translate(-50%, 50%); border: 3px solid white; border-radius: 50%; background: #16465b; box-shadow: 0 0 0 2px #16465b; }
   .label {
-    position: absolute; bottom: calc(50% + var(--stem)); left: 50%; transform: translateX(-50%);
+    position: absolute; bottom: var(--stem); right: 5px;
     display: flex; align-items: center; padding: 0 12px; min-height: 44px; white-space: nowrap;
     font-size: clamp(.8rem, 1.65vw, 1rem); font-weight: 700; color: white; background: #16465b; border-radius: 6px;
   }
+  .below { --stem: clamp(58px, 8vw, 90px); transform: translate(-50%, 0); }
+  .below::before, .below::after { top: 0; bottom: auto; }
+  .below::after { transform: translate(-50%, -50%); }
+  .below .label { top: var(--stem); bottom: auto; }
   .pin:hover .label, .pin:focus-visible .label { background: #086a82; text-decoration: underline; }
   .pin:focus-visible, .pin:focus-visible .label { outline: 3px solid #bc5205; outline-offset: 3px; }
   figcaption { margin: 8px 0 0; font-size: .85rem; color: var(--text-soft); }
   @media (max-width: 560px) {
-    .pin:first-of-type .label { transform: translateX(-94%); }
-    .pin:last-of-type .label { transform: translateX(-40%); }
+    .board { padding-bottom: 64px; }
   }
 </style>

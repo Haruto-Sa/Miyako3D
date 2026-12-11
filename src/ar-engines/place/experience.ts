@@ -4,6 +4,7 @@ import { disposeResources } from './disposeResources';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js';
 import { loadModel } from '../../lib/loaders/loadModel';
+import guideAnnex from '../../lib/model/heigawaGuideAnnex.json';
 import { loadLocationConfig } from '../../lib/config/locationConfig';
 import { withBase } from '../../lib/paths';
 import { mountOnboarding } from '../../../public/shared/onboarding.js';
@@ -115,6 +116,13 @@ export async function mountPlacementExperience(root: HTMLElement) {
     const settings = validatePlacementConfig(await placementResponse.json() as PlacementConfig);
     const loaded = await loadModel(withBase(config.modelPath));
     if (disposed) { disposeResources(loaded.root); return; }
+    if (viewerOnly) {
+      for (const { center, size, color } of guideAnnex) {
+        const part = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), new THREE.MeshStandardMaterial({ color }));
+        part.position.set(center[0], center[1], center[2]);
+        loaded.root.add(part);
+      }
+    }
     const { model, width, height } = preparePlacementModel(loaded.root, settings.displayYawDeg ?? config.yawDeg);
     placement.add(model);
     camera = new THREE.PerspectiveCamera(50, root.clientWidth / root.clientHeight, 0.01, 1000);

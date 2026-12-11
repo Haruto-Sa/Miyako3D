@@ -23,14 +23,14 @@ export const facilities = [
     name: '開閉操作室',
     description: '水門の扉の開閉を担う部屋です。室内の様子を360度見学できます。',
     url: 'https://my.matterport.com/show/?m=vYNCrjgmwy7',
-    pin: { x: 34, y: 46 },
+    pin: { x: 77.19, y: 23.91, below: false },
   },
   {
     slug: 'engine-room',
     name: '操作室・エンジンルーム',
     description: '操作室とエンジンルームの内部を撮影したツアーです。視点を移しながら空間のつながりを見てみましょう。',
     url: 'https://my.matterport.com/show/?m=V6LDQn5Vb5J',
-    pin: { x: 64.5, y: 25 },
+    pin: { x: 85.63, y: 49.17, below: true },
   },
 ];
 
