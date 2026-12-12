@@ -10,6 +10,8 @@
     handleRealign,
     handleRetry,
     adjustHeight,
+    dragOnsiteOutline,
+    setOnsiteSpacing,
     confirmTap,
   } from '../controller';
 
@@ -44,41 +46,48 @@
   let animToggleLabel = $derived($arState.animOpen ? 'ゲートを閉じる' : 'ゲートを開く');
 
   // --- align-touch-layer のポインタ操作(タップ確定 / 上下ドラッグで高さ調整) ---
-  let pointerDown = false;
+  let pointerId: number | null = null;
+  let spacing = $state(100);
+  let solid = $state(false);
   let startX = 0;
   let startY = 0;
+  let prevX = 0;
   let prevY = 0;
   let moved = false;
 
   function onPointerDown(e: PointerEvent): void {
-    pointerDown = true;
+    if (!e.isPrimary || pointerId !== null) return;
+    pointerId = e.pointerId;
     moved = false;
     startX = e.clientX;
     startY = e.clientY;
+    prevX = e.clientX;
     prevY = e.clientY;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
 
   function onPointerMove(e: PointerEvent): void {
-    if (!pointerDown) return;
+    if (pointerId !== e.pointerId) return;
     if (Math.hypot(e.clientX - startX, e.clientY - startY) > TAP_MOVE_THRESHOLD_PX) {
       moved = true;
     }
     if (moved) {
-      adjustHeight(prevY - e.clientY);
+      if (onsite) dragOnsiteOutline({ x: prevX, y: prevY }, { x: e.clientX, y: e.clientY });
+      else adjustHeight(prevY - e.clientY);
+      prevX = e.clientX;
+      prevY = e.clientY;
     }
-    prevY = e.clientY;
   }
 
   function onPointerUp(e: PointerEvent): void {
-    if (!pointerDown) return;
-    pointerDown = false;
+    if (pointerId !== e.pointerId) return;
+    pointerId = null;
     (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     if (!onsite && !moved) confirmTap();
   }
 
-  function onPointerCancel(): void {
-    pointerDown = false;
+  function onPointerCancel(e: PointerEvent): void {
+    if (pointerId === e.pointerId) pointerId = null;
   }
 </script>
 
@@ -110,7 +119,7 @@
 
 {#if $arState.stage === 'coarse'}
   <section class="bottom-panel">
-    <div class="hint">対象の方向にカメラを向けてください</div>
+    <div class="hint">{onsite ? '水門の中央の柱にカメラを向けてください' : '対象の方向にカメラを向けてください'}</div>
     <div class="coarse-info">{coarseInfoText}</div>
     {#if !onsite && $arState.gpsAccuracy != null}
       <div class="hint small">GPS推定精度 約{Math.round($arState.gpsAccuracy)} m。輪郭を実物に合わせてください。</div>
@@ -128,7 +137,11 @@
     <div class="guide-banner">{onsite ? '水門の柱に輪郭を重ねる' : '輪郭を実物に合わせてタップ'}</div>
     <div class="bottom-panel">
       {#if onsite}
-        <p class="hint">スマホを左右に向けて柱を重ね、画面を上下になぞって橋の高さを合わせます。</p>
+        <p class="hint">輪郭を指で動かし、柱の側面と橋の高さを重ねてください。</p>
+        <label class="spacing">柱の間隔
+          <span>狭く</span><input type="range" min="60" max="150" step="1" bind:value={spacing}
+            aria-label="輪郭の柱の間隔" oninput={e => setOnsiteSpacing(e.currentTarget.valueAsNumber)} /><span>広く</span>
+        </label>
         {#if !gpsReady}
           <p class="hint" role="status">測位の回復を待っています（目安 {$arState.gpsAccuracyLimit} m以内）。</p>
         {/if}
@@ -145,18 +158,22 @@
       onpointermove={onPointerMove}
       onpointerup={onPointerUp}
       onpointercancel={onPointerCancel}
+      onlostpointercapture={onPointerCancel}
     />
   </section>
 {/if}
 
 {#if $arState.stage === 'anchored'}
-  <section class="bottom-panel">
+  <section class="bottom-panel" data-blend-onsite={onsite && !solid || undefined}>
     {#if onsite && $arState.gpsAccuracy != null}
       <div class="hint small">GPS推定精度 {$arState.gpsAccuracy.toFixed(1)} m{$arState.gpsAccuracy > $arState.gpsAccuracyLimit ? ' · 測位が改善するまで視点の位置を保持します' : ''}</div>
     {/if}
     <div class="button-row">
       {#if $arState.hasAnim}
         <button type="button" class="primary-button" onclick={handleAnimToggle}>{animToggleLabel}</button>
+      {/if}
+      {#if onsite}
+        <button type="button" class="secondary-button" onclick={() => { solid = !solid; }}>{solid ? '半透明にする' : 'モデルを濃くする'}</button>
       {/if}
       <button type="button" class="secondary-button" onclick={handleRealign}>合わせ直す</button>
     </div>
@@ -274,10 +291,21 @@
     font-size: 13px;
     margin-bottom: 10px;
   }
+  :global(body:has([data-blend-onsite]) > canvas) { opacity: 0.55; }
+  .spacing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .spacing input { width: min(36vw, 180px); height: 32px; }
   .button-row {
     display: flex;
     gap: 10px;
     justify-content: center;
+    flex-wrap: wrap;
   }
   .secondary-button {
     padding: 11px 18px;
