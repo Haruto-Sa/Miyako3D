@@ -1,0 +1,5 @@
+[
+  { "name": "base", "center": [2, 2, -94], "size": [24, 4, 19], "color": "#9ca7a8" },
+  { "name": "walls", "center": [2, 14.5, -94], "size": [23, 21, 18], "color": "#dbd6c7" },
+  { "name": "roof", "center": [2, 25.5, -94], "size": [24, 1, 19], "color": "#71848a" }
+]

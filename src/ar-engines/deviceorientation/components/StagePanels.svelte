@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isIndoorPlacement } from '../../../lib/ar/indoorPlacement';
+  import { withBase } from '../../../lib/paths';
   const { onsite = false }: { onsite?: boolean } = $props();
   const indoor = $derived(!onsite && isIndoorPlacement());
   import { arState } from '../state';
@@ -95,6 +96,7 @@
       </div>
       <button type="button" class="primary-button" onclick={onStartClick} disabled={starting}>開始する</button>
       <p class="intro-note">{indoor ? '固定時と同じ方向にカメラを向けてください。' : '屋外の見通しの良い場所でご利用ください'}</p>
+      {#if onsite}<a class="guide-link" href={withBase('/ar/')}>柱と橋の合わせ方を図で見る</a>{/if}
     </div>
   </section>
 {/if}
@@ -175,6 +177,7 @@
 {/if}
 
 <style>
+  .guide-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: .2em; }
   .fullscreen-panel, .bottom-panel, .guide-banner { color: white; }
   .fullscreen-panel {
     position: fixed;

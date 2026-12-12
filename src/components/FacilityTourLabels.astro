@@ -1,0 +1,44 @@
+---
+import { facilityTours } from '../lib/content/matterportFacilities';
+---
+<nav class="labels" aria-label="水門の施設を見学">
+  {facilityTours.map(({ name, href, pin }) => (
+    <div class:list={['spot', { below: pin.below }]} data-model-pin={pin.model.join(',')} hidden>
+      <i class="dot" aria-hidden="true"></i>
+      <a href={href}>{name}</a>
+    </div>
+  ))}
+</nav>
+
+<style>
+  .labels, .spot { position: absolute; inset: 0; pointer-events: none; }
+  .labels { z-index: 1; overflow: hidden; }
+  .spot {
+    --label-y: clamp(26px, calc(var(--edge) - 48px), calc(100% - 76px));
+    color: #dcf6ff;
+  }
+  .spot.below {
+    --label-y: clamp(76px, calc(var(--edge) + 48px), calc(100% - 26px));
+    color: #ffe1a2;
+  }
+  .dot, .spot::before, a { position: absolute; left: var(--x); }
+  .dot {
+    top: var(--y); transform: translate(-50%, -50%);
+    width: 9px; height: 9px; border-radius: 50%; background: currentColor;
+    border: 2px solid #173747; box-shadow: 0 0 0 1px currentColor;
+  }
+  .spot::before {
+    content: ''; top: min(var(--y), var(--label-y));
+    height: calc(max(var(--y), var(--label-y)) - min(var(--y), var(--label-y)));
+    border-left: 2px solid; filter: drop-shadow(0 0 1px #173747);
+  }
+  a {
+    top: var(--label-y); transform: translate(calc(0% - var(--x)), -50%); pointer-events: auto;
+    display: grid; place-items: center; min-height: 44px; padding: 0 10px;
+    border: 1px solid currentColor; border-radius: 7px; background: #163746;
+    color: inherit; text-decoration: none; font: 650 clamp(12px, 1.7vw, 14px)/1.3 system-ui, sans-serif;
+    white-space: nowrap; touch-action: manipulation;
+  }
+  a:hover, a:focus-visible { text-decoration: underline; background: #244b60; }
+  a:focus-visible { outline: 3px solid white; outline-offset: -4px; }
+</style>
