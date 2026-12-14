@@ -35,7 +35,7 @@
     "@types/node": "^26.4.1",
     "@types/three": "^0.175.0",
     "astro": "^7.4.7",
-    "svelte-check": "^4.7.8",
+    "svelte-check": "^4.7.9",
     "tsx": "^4.23.13",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
