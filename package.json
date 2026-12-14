@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@8thwall/engine-binary": "1.0.0",
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/check": "^0.9.12",
     "@gltf-transform/cli": "^4.5.1",
     "@playwright/test": "^1.65.0",
     "@techstark/opencv-js": "4.12.0-release.1",
